@@ -44,6 +44,6 @@ public sealed class LayerDependencyTests
         result.IsSuccessful.ShouldBeTrue(FailingTypes(result));
     }
 
-    private static string FailingTypes(TestResult result) =>
+    private static string FailingTypes(NetArchTest.Rules.TestResult result) =>
         string.Join(", ", result.FailingTypeNames ?? []);
 }
