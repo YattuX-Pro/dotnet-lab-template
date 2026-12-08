@@ -26,14 +26,14 @@ jobs:
 
       # Les tests d'intégration lancent PostgreSQL avec Testcontainers : Docker est déjà présent sur ubuntu-latest.
       - name: Test
-        run: dotnet test Lab.slnx --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+        run: dotnet test --solution Lab.slnx --no-build -c Release --coverage --coverage-output-format cobertura --results-directory TestResults
 
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: TestResults/**/coverage.cobertura.xml
+          path: "**/TestResults/**/*.cobertura.xml"
 
   docker:
     runs-on: ubuntu-latest

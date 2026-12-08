@@ -29,4 +29,4 @@ for layer in Domain Application Infrastructure Api UnitTests ArchitectureTests I
 done
 git mv Lab.slnx "$NEW.slnx"
 
-echo "Solution renommée en $NEW. Vérifiez avec : dotnet build $NEW.slnx && dotnet test $NEW.slnx"
+echo "Solution renommée en $NEW. Vérifiez avec : dotnet build $NEW.slnx && dotnet test --solution $NEW.slnx"

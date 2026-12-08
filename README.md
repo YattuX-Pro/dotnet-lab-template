@@ -46,7 +46,7 @@ dotnet run --project src/Lab.Api      # http://localhost:5080
 
 # Build et tests (Docker requis pour les tests d'intégration)
 dotnet build Lab.slnx
-dotnet test Lab.slnx
+dotnet test --solution Lab.slnx
 ```
 
 Des requêtes prêtes à l'emploi sont dans [src/Lab.Api/Lab.Api.http](src/Lab.Api/Lab.Api.http).
