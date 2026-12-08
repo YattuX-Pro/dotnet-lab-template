@@ -1,0 +1,16 @@
+@api = http://localhost:5080
+
+### Santé
+GET {{api}}/health
+
+### Créer un élément
+POST {{api}}/items
+Content-Type: application/json
+
+{ "title": "Premier élément" }
+
+### Entrée invalide : 400 ProblemDetails
+POST {{api}}/items
+Content-Type: application/json
+
+{ "title": "" }
