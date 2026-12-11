@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Lab.Application.Messaging.Interfaces;
 using Lab.ArchitectureTests.Helpers;
 using Lab.Domain.Exceptions;
@@ -19,6 +20,9 @@ public sealed class FolderConventionTests
     private static readonly Assembly Application = typeof(Lab.Application.DependencyInjection).Assembly;
     private static readonly Assembly Infrastructure = typeof(Lab.Infrastructure.DependencyInjection).Assembly;
     private static readonly Assembly Api = typeof(Program).Assembly;
+
+    // Calculé plutôt qu'écrit en dur : le nom « Lab » est remplacé quand on crée un projet avec le template.
+    private static readonly string ApplicationNamespace = Regex.Escape(typeof(Lab.Application.DependencyInjection).Namespace!);
 
     public static TheoryData<string, string, string> NameSuffixRules => new()
     {
@@ -63,12 +67,12 @@ public sealed class FolderConventionTests
     // Features/<Feature>/Commands/<Cas> ou Features/<Feature>/Queries/<Cas>.
     public static TheoryData<string, string> FeatureRules => new()
     {
-        // suffixe du nom,  namespace attendu (expression régulière)
-        { "Command",        @"^Lab\.Application\.Features\.\w+\.Commands\.\w+$" },
-        { "Query",          @"^Lab\.Application\.Features\.\w+\.Queries\.\w+$" },
-        { "Handler",        @"^Lab\.Application\.Features\.\w+\.(Commands|Queries)\.\w+$" },
-        { "Request",        @"^Lab\.Application\.Features\.\w+\.(Commands|Queries)\.\w+$" },
-        { "Response",       @"^Lab\.Application\.Features\.\w+\.(Commands|Queries)\.\w+$" },
+        // suffixe du nom,  fin du namespace attendue (expression régulière), après « Lab.Application. »
+        { "Command",        @"Features\.\w+\.Commands\.\w+" },
+        { "Query",          @"Features\.\w+\.Queries\.\w+" },
+        { "Handler",        @"Features\.\w+\.(Commands|Queries)\.\w+" },
+        { "Request",        @"Features\.\w+\.(Commands|Queries)\.\w+" },
+        { "Response",       @"Features\.\w+\.(Commands|Queries)\.\w+" },
     };
 
     [Theory]
@@ -78,7 +82,7 @@ public sealed class FolderConventionTests
         var result = Types.InAssembly(Application)
             .That().HaveNameEndingWith(suffix)
             .And().AreNotInterfaces()
-            .Should().ResideInNamespaceMatching(namespacePattern)
+            .Should().ResideInNamespaceMatching($"^{ApplicationNamespace}\\.{namespacePattern}$")
             .GetResult();
 
         result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
