@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Lab.Application.Items.Commands;
 using Lab.Application.Items.Dtos;
 using Lab.IntegrationTests.Fixtures;
 using Microsoft.AspNetCore.Mvc;

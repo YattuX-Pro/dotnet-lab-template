@@ -1,0 +1,61 @@
+using Lab.Application.Behaviors;
+using Lab.Application.Items.Commands;
+using Lab.Application.Items.Dtos;
+using Lab.Domain.Exceptions;
+using Lab.UnitTests.Fakes;
+using Microsoft.Extensions.Logging;
+
+namespace Lab.UnitTests.Application.Behaviors;
+
+// Le comportement est testé seul : « next » remplace le handler par une simple fonction.
+public sealed class LoggingBehaviorTests
+{
+    private static readonly CreateItemCommand Command = new("Lab 01");
+    private static readonly ItemResponse Response = new(Guid.NewGuid(), "Lab 01", DateTimeOffset.UnixEpoch);
+
+    private readonly FakeLogger<LoggingBehavior<CreateItemCommand, ItemResponse>> _logger = new();
+    private readonly LoggingBehavior<CreateItemCommand, ItemResponse> _behavior;
+
+    public LoggingBehaviorTests() => _behavior = new(_logger, TimeProvider.System);
+
+    [Fact]
+    public async Task Journalise_le_debut_et_la_fin_avec_le_nom_du_message()
+    {
+        var response = await _behavior.HandleAsync(Command, () => Task.FromResult(Response), TestContext.Current.CancellationToken);
+
+        response.ShouldBe(Response);
+        _logger.Entries.Count.ShouldBe(2);
+        _logger.Entries.ShouldAllBe(entry => entry.Level == LogLevel.Information);
+        _logger.Entries[0].Message.ShouldBe("Début de CreateItemCommand");
+        _logger.Entries[1].Message.ShouldStartWith("Fin de CreateItemCommand en ");
+    }
+
+    [Fact]
+    public async Task Une_regle_metier_non_respectee_est_un_avertissement_et_l_exception_continue()
+    {
+        var error = new DomainException("Le titre est obligatoire.");
+
+        var thrown = await Should.ThrowAsync<DomainException>(
+            () => _behavior.HandleAsync(Command, () => throw error, TestContext.Current.CancellationToken));
+
+        thrown.ShouldBeSameAs(error);
+        var last = _logger.Entries[^1];
+        last.Level.ShouldBe(LogLevel.Warning);
+        last.Exception.ShouldBeSameAs(error);
+        last.Message.ShouldContain("Le titre est obligatoire.");
+    }
+
+    [Fact]
+    public async Task Une_autre_exception_est_une_erreur_et_l_exception_continue()
+    {
+        var error = new InvalidOperationException("Base indisponible");
+
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => _behavior.HandleAsync(Command, () => throw error, TestContext.Current.CancellationToken));
+
+        var last = _logger.Entries[^1];
+        last.Level.ShouldBe(LogLevel.Error);
+        last.Exception.ShouldBeSameAs(error);
+        last.Message.ShouldStartWith("Échec de CreateItemCommand après ");
+    }
+}

@@ -1,23 +1,26 @@
-using Lab.Application.Items.Dtos;
-using Lab.Application.Items.Interfaces;
+using Lab.Application.Items.Commands;
+using Lab.Application.Items.Queries;
+using Lab.Application.Messaging.Interfaces;
 
 namespace Lab.Api.Endpoints;
 
+// Les endpoints ne connaissent que ISender : ils envoient un message (commande ou requête)
+// et le pipeline (journalisation...) puis le bon handler s'en occupent.
 internal static class ItemEndpoints
 {
     public static IEndpointRouteBuilder MapItemEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/items").WithTags("Items");
 
-        group.MapPost("/", async (CreateItemCommand command, IItemService service, CancellationToken cancellationToken) =>
+        group.MapPost("/", async (CreateItemCommand command, ISender sender, CancellationToken cancellationToken) =>
         {
-            var item = await service.CreateAsync(command, cancellationToken);
+            var item = await sender.SendAsync(command, cancellationToken);
             return TypedResults.Created($"/items/{item.Id}", item);
         });
 
-        group.MapGet("/{id:guid}", async Task<IResult> (Guid id, IItemService service, CancellationToken cancellationToken) =>
+        group.MapGet("/{id:guid}", async Task<IResult> (Guid id, ISender sender, CancellationToken cancellationToken) =>
         {
-            var item = await service.GetAsync(id, cancellationToken);
+            var item = await sender.SendAsync(new GetItemQuery(id), cancellationToken);
             return item is null ? TypedResults.NotFound() : TypedResults.Ok(item);
         });
 

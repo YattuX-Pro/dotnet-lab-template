@@ -42,10 +42,15 @@ src/Lab.Domain/
     └── Repositories/        IItemRepository          ports (interfaces) de persistance
 src/Lab.Application/
 ├── DependencyInjection.cs                            seul fichier à la racine : branche la couche
+├── Messaging/
+│   ├── Interfaces/          IRequest, IRequestHandler, IPipelineBehavior, ISender   contrats du médiateur
+│   └── Senders/             Sender                   trouve le handler et le fait passer par le pipeline
+├── Behaviors/               LoggingBehavior          étapes du pipeline communes à tous les messages
 └── Items/
-    ├── Dtos/                CreateItemCommand, ItemResponse   données qui entrent et qui sortent
-    ├── Interfaces/          IItemService             contrats des cas d'utilisation
-    ├── Services/            ItemService              implémentations des cas d'utilisation
+    ├── Commands/            CreateItemCommand        messages qui modifient
+    ├── Queries/             GetItemQuery             messages qui lisent
+    ├── Handlers/            CreateItemCommandHandler, GetItemQueryHandler   cas d'utilisation, un par message
+    ├── Dtos/                ItemResponse             données qui sortent
     └── Mappings/            ItemMappingConfig        configuration Mapster (IRegister)
 src/Lab.Infrastructure/
 ├── DependencyInjection.cs
@@ -59,12 +64,12 @@ src/Lab.Api/
 ├── Program.cs                                        composition root
 ├── Endpoints/               ItemEndpoints
 └── ExceptionHandlers/       DomainExceptionHandler
-tests/Lab.UnitTests/         Domain/Items, Application/Items, Application/Mappings, Fakes/
+tests/Lab.UnitTests/         Domain/Items, Application/Items, Application/Behaviors, Application/Messaging, Application/Mappings, Fakes/
 tests/Lab.IntegrationTests/  Endpoints/, Fixtures/
 tests/Lab.ArchitectureTests/ Layers/, Conventions/, Helpers/
 ```
 
-Pour une nouvelle fonctionnalité (par exemple `Projects`), recopiez la même structure : `Domain/Projects/Entities`, `Application/Projects/Dtos`, etc. La convention est vérifiée par [FolderConventionTests.cs](tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) : une interface de l'Application hors de `Interfaces/`, ou un `...Repository` hors de `Repositories/`, fait échouer les tests. Pour un nouveau rôle, créez son dossier et ajoutez sa règle dans ce test.
+Pour une nouvelle fonctionnalité (par exemple `Projects`), recopiez la même structure : `Domain/Projects/Entities`, `Application/Projects/Commands`, etc. La convention est vérifiée par [FolderConventionTests.cs](tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) : une interface de l'Application hors de `Interfaces/`, ou un `...Repository` hors de `Repositories/`, fait échouer les tests. Pour un nouveau rôle, créez son dossier et ajoutez sa règle dans ce test.
 
 ### Mapping avec Mapster
 
@@ -142,9 +147,11 @@ Publier une nouvelle version : poussez un tag SemVer, par exemple `git tag v1.1.
 | --- | --- |
 | Entité qui protège ses règles | [Item.cs](src/Lab.Domain/Items/Entities/Item.cs) |
 | Port déclaré dans le domaine | [IItemRepository.cs](src/Lab.Domain/Items/Repositories/IItemRepository.cs) |
-| Cas d'utilisation sans HTTP ni base | [ItemService.cs](src/Lab.Application/Items/Services/ItemService.cs) |
-| Interface injectée dans l'API | [IItemService.cs](src/Lab.Application/Items/Interfaces/IItemService.cs) |
-| DTO : ce qui entre et ce qui sort | [CreateItemCommand.cs](src/Lab.Application/Items/Dtos/CreateItemCommand.cs), [ItemResponse.cs](src/Lab.Application/Items/Dtos/ItemResponse.cs) |
+| Cas d'utilisation sans HTTP ni base (handler) | [CreateItemCommandHandler.cs](src/Lab.Application/Items/Handlers/CreateItemCommandHandler.cs) |
+| Commande et requête (CQRS) | [CreateItemCommand.cs](src/Lab.Application/Items/Commands/CreateItemCommand.cs), [GetItemQuery.cs](src/Lab.Application/Items/Queries/GetItemQuery.cs) |
+| Interface injectée dans l'API | [ISender.cs](src/Lab.Application/Messaging/Interfaces/ISender.cs) |
+| Pipeline behavior : journalisation de chaque message | [LoggingBehavior.cs](src/Lab.Application/Behaviors/LoggingBehavior.cs), guide [pipeline-behaviors.md](docs/guide/pipeline-behaviors.md) |
+| DTO : ce qui sort | [ItemResponse.cs](src/Lab.Application/Items/Dtos/ItemResponse.cs) |
 | Mapping entité → DTO avec Mapster (`Adapt<T>()`) | [ItemMappingConfig.cs](src/Lab.Application/Items/Mappings/ItemMappingConfig.cs) |
 | Adaptateur EF Core | [ItemRepository.cs](src/Lab.Infrastructure/Persistence/Repositories/ItemRepository.cs) |
 | Unit of Work : un seul enregistrement par cas d'utilisation | [IUnitOfWork.cs](src/Lab.Domain/Abstractions/IUnitOfWork.cs), [UnitOfWork.cs](src/Lab.Infrastructure/Persistence/UnitsOfWork/UnitOfWork.cs) |

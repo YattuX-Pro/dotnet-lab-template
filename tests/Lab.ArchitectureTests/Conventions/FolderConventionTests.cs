@@ -1,4 +1,5 @@
 using System.Reflection;
+using Lab.Application.Messaging.Interfaces;
 using Lab.ArchitectureTests.Helpers;
 using Lab.Domain.Exceptions;
 using NetArchTest.Rules;
@@ -6,7 +7,7 @@ using NetArchTest.Rules;
 namespace Lab.ArchitectureTests.Conventions;
 
 // Un rôle par dossier : chaque type vit dans le dossier (donc le namespace) de son rôle.
-// Exemple : une interface de l'Application doit être dans un dossier Interfaces, un DTO dans Dtos.
+// Exemple : une interface de l'Application doit être dans un dossier Interfaces, une commande dans Commands.
 // Si vous ajoutez un nouveau rôle, créez son dossier et ajoutez sa règle ici.
 public sealed class FolderConventionTests
 {
@@ -21,7 +22,10 @@ public sealed class FolderConventionTests
         { "Domain",         "Exception",         ".Exceptions" },
         { "Domain",         "Repository",        ".Repositories" },
         { "Application",    "Service",           ".Services" },
-        { "Application",    "Command",           ".Dtos" },
+        { "Application",    "Command",           ".Commands" },
+        { "Application",    "Query",             ".Queries" },
+        { "Application",    "Handler",           ".Handlers" },
+        { "Application",    "Sender",            ".Senders" },
         { "Application",    "Response",          ".Dtos" },
         { "Application",    "MappingConfig",     ".Mappings" },
         { "Infrastructure", "DbContext",         ".Contexts" },
@@ -55,6 +59,22 @@ public sealed class FolderConventionTests
             .GetResult();
 
         result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
+    }
+
+    // Les comportements du pipeline sont génériques (LoggingBehavior`2) : la règle par suffixe ne les voit pas,
+    // on les repère donc par l'interface qu'ils implémentent.
+    [Fact]
+    public void Les_comportements_du_pipeline_sont_dans_Behaviors()
+    {
+        var offenders = Application.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .Where(type => type.GetInterfaces().Any(contract =>
+                contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>)))
+            .Where(type => type.Namespace?.EndsWith(".Behaviors", StringComparison.Ordinal) != true)
+            .Select(type => type.FullName)
+            .ToList();
+
+        offenders.ShouldBeEmpty("Ces comportements doivent être dans un dossier Behaviors.");
     }
 
     // Ports d'une fonctionnalité (IItemRepository) dans <Fonctionnalité>/Repositories,

@@ -20,16 +20,19 @@ flowchart LR
 sequenceDiagram
     participant C as Client
     participant E as ItemEndpoints (Api)
-    participant S as ItemService (Application)
+    participant M as Sender + LoggingBehavior (Application)
+    participant S as CreateItemCommandHandler (Application)
     participant D as Item (Domain)
     participant U as UnitOfWork (Infrastructure)
     participant R as ItemRepository (Infrastructure)
     participant P as PostgreSQL
     C->>E: POST /items { title }
-    E->>S: CreateAsync(command)
+    E->>M: SendAsync(command)
+    M->>S: HandleAsync(command) : après « Début de CreateItemCommand »
     S->>D: Item.Create(title, now)
     alt titre invalide
-        D-->>E: DomainException
+        D-->>M: DomainException
+        M-->>E: DomainException (journalisée en avertissement)
         E-->>C: 400 application/problem+json
     else titre valide
         S->>U: Items
@@ -37,7 +40,8 @@ sequenceDiagram
         S->>R: Add(item) : préparé en mémoire
         S->>U: SaveChangesAsync()
         U->>P: INSERT INTO items (une transaction)
-        S-->>E: ItemResponse
+        S-->>M: ItemResponse
+        M-->>E: ItemResponse (« Fin de CreateItemCommand en … ms »)
         E-->>C: 201 Created + Location
     end
 ```
