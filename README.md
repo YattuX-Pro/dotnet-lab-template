@@ -53,10 +53,41 @@ Des requêtes prêtes à l'emploi sont dans [src/Lab.Api/Lab.Api.http](src/Lab.A
 
 ### Créer un nouveau lab depuis ce template
 
-1. Sur GitHub, **Use this template** → `dotnet-<sujet>-lab`.
-2. `./scripts/rename.sh TaskFlow` renomme la solution, les projets et les namespaces.
-3. Remplacez l'entité d'exemple `Item` par le premier agrégat du lab, puis créez la première migration : `dotnet ef migrations add Initial -p src/TaskFlow.Infrastructure -s src/TaskFlow.Api`.
-4. Mettez à jour ce README et écrivez l'ADR-0001 du lab.
+**Option 1, recommandée : le package NuGet `Yatt.Templates`.** Pas besoin de passer par GitHub ni par un script de renommage.
+
+```bash
+dotnet new install Yatt.Templates        # une seule fois par machine
+dotnet new yatt-clean -o TaskFlow        # crée le dossier TaskFlow avec TaskFlow.slnx, src/TaskFlow.Api, etc.
+cd TaskFlow
+dotnet build TaskFlow.slnx && dotnet test --solution TaskFlow.slnx
+```
+
+Le nom passé à `-o` (ou `-n`) remplace le préfixe `Lab.` partout : solution, projets, dossiers et namespaces. `dotnet new update` récupère la dernière version publiée du template.
+
+**Option 2 : le bouton GitHub.** **Use this template** → `dotnet-<sujet>-lab`, puis `./scripts/rename.sh TaskFlow`.
+
+Ensuite, dans les deux cas :
+
+1. Remplacez l'entité d'exemple `Item` par le premier agrégat du lab, puis créez la première migration : `dotnet ef migrations add Initial -p src/TaskFlow.Infrastructure -s src/TaskFlow.Api`.
+2. Mettez à jour ce README et écrivez l'ADR-0001 du lab.
+
+### Faire évoluer et publier le template
+
+Le dépôt du template contient deux fichiers en plus, qui ne sont pas copiés dans les projets générés :
+
+- `.template.config/template.json` décrit le template pour `dotnet new` (nom court `yatt-clean`, remplacement de `Lab.`) ;
+- `pack/Yatt.Templates.csproj` emballe tout le dépôt dans le package NuGet `Yatt.Templates`.
+
+Tester une modification en local, sans rien publier :
+
+```bash
+dotnet pack pack/Yatt.Templates.csproj -c Release -o artifacts
+dotnet new uninstall Yatt.Templates                       # retire la version déjà installée, s'il y en a une
+dotnet new install artifacts/Yatt.Templates.1.0.0.nupkg
+dotnet new yatt-clean -o /tmp/Essai
+```
+
+Publier une nouvelle version : poussez un tag SemVer, par exemple `git tag v1.1.0 && git push origin v1.1.0`. Le workflow [Package NuGet](.github/workflows/template-package.yml) construit le package avec la version du tag, génère un projet de test, le compile, lance ses tests, puis l'envoie sur nuget.org avec le secret `NUGET_API_KEY`.
 
 ## 5. Concepts expliqués pas à pas
 
@@ -86,7 +117,7 @@ Le guide détaillé se trouve dans [docs/guide](docs/guide/README.md).
 | Lab.ArchitectureTests | la règle de dépendance entre couches | non |
 | Lab.IntegrationTests | l'API de bout en bout : 201, 400 ProblemDetails, 404, /health | PostgreSQL réel (Testcontainers) |
 
-La CI GitHub Actions lance le build, les tests et la couverture à chaque push, puis construit l'image Docker.
+La CI GitHub Actions lance le build, les tests et la couverture à chaque push, puis construit l'image Docker. Dans le dépôt du template, un second workflow vérifie aussi que le package NuGet s'installe et génère un projet qui compile.
 
 ## 8. Décisions
 

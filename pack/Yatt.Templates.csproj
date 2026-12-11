@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Projet d'emballage uniquement : il ne compile rien, il met le template dans un package NuGet.
+    dotnet pack pack/Yatt.Templates.csproj -c Release -o artifacts
+  -->
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <PackageId>Yatt.Templates</PackageId>
+    <Version>1.0.0</Version>
+    <Title>Yatt Templates</Title>
+    <Authors>Yatt</Authors>
+    <Description>Template dotnet new d'une API .NET 10 en Clean Architecture, testée, conteneurisée et intégrée en continu. Installation : dotnet new install Yatt.Templates, puis dotnet new yatt-clean -o MonProjet.</Description>
+    <PackageTags>dotnet-new;templates;clean-architecture;aspnetcore;minimal-api;efcore;postgresql</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-lab-template</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-lab-template</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- Rien à compiler : on désactive tout ce qui concerne le code. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111</NoWarn>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tout le dépôt devient le contenu du template, sauf ce qui ne doit pas être copié dans un nouveau projet. -->
+    <Content Include="..\**\*"
+             Exclude="..\**\bin\**;..\**\obj\**;..\.git\**;..\.vs\**;..\.idea\**;..\.vscode\**;..\**\TestResults\**;..\artifacts\**;..\pack\**;..\scripts\rename.sh;..\.github\workflows\template-package.yml;..\**\*.user;..\**\.DS_Store"
+             PackagePath="content" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>
