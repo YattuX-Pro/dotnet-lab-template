@@ -1,7 +1,7 @@
-using Lab.Domain.Items;
+using Lab.Domain.Items.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Infrastructure.Persistence;
+namespace Lab.Infrastructure.Persistence.Contexts;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

@@ -1,4 +1,5 @@
-using Lab.Application.Items;
+using Lab.Application.Items.Interfaces;
+using Lab.Application.Items.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lab.Application;

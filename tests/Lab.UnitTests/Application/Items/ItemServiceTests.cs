@@ -1,35 +1,13 @@
-using Lab.Application.Items;
-using Lab.Domain.Items;
+using Lab.Application.Items.Dtos;
+using Lab.Application.Items.Interfaces;
+using Lab.Application.Items.Services;
+using Lab.UnitTests.Fakes;
 
-namespace Lab.UnitTests;
+namespace Lab.UnitTests.Application.Items;
 
-// Tests de l'application avec un faux dépôt en mémoire : on remplace l'infrastructure
-// sans toucher ni au domaine ni aux cas d'utilisation.
+// Tests de l'application avec des faux (dossier Fakes) : aucune base, aucun framework web.
 public sealed class ItemServiceTests
 {
-    private sealed class InMemoryItemRepository : IItemRepository
-    {
-        public List<Item> Items { get; } = [];
-
-        public int SaveCount { get; private set; }
-
-        public Task<Item?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
-            Task.FromResult(Items.SingleOrDefault(item => item.Id == id));
-
-        public void Add(Item item) => Items.Add(item);
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken)
-        {
-            SaveCount++;
-            return Task.CompletedTask;
-        }
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
-
     [Fact]
     public async Task CreateAsync_enregistre_l_element_et_le_renvoie()
     {

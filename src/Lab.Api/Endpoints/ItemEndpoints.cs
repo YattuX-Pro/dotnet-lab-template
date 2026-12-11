@@ -1,4 +1,5 @@
-using Lab.Application.Items;
+using Lab.Application.Items.Dtos;
+using Lab.Application.Items.Interfaces;
 
 namespace Lab.Api.Endpoints;
 

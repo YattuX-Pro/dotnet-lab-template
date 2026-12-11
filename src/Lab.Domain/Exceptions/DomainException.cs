@@ -1,4 +1,4 @@
-namespace Lab.Domain;
+namespace Lab.Domain.Exceptions;
 
 /// <summary>
 /// Violation d'une règle métier. L'API la traduit en réponse 400 au format ProblemDetails.

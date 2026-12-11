@@ -1,8 +1,8 @@
-using Lab.Domain.Items;
+using Lab.Domain.Items.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Lab.Infrastructure.Persistence;
+namespace Lab.Infrastructure.Persistence.Configurations;
 
 internal sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
 {

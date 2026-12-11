@@ -1,4 +1,6 @@
-namespace Lab.Application.Items;
+using Lab.Application.Items.Dtos;
+
+namespace Lab.Application.Items.Interfaces;
 
 /// <summary>
 /// Contrat des cas d'utilisation sur les éléments. L'API dépend de cette interface,

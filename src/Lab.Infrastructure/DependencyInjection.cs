@@ -1,5 +1,6 @@
-using Lab.Domain.Items;
-using Lab.Infrastructure.Persistence;
+using Lab.Domain.Items.Repositories;
+using Lab.Infrastructure.Persistence.Contexts;
+using Lab.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,16 +19,5 @@ public static class DependencyInjection
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
         return services;
-    }
-
-    /// <summary>
-    /// Crée le schéma au démarrage, en développement uniquement. Dans chaque lab, remplacez cet appel
-    /// par la première migration EF Core (voir docs/adr/0001-socle-commun-des-labs.md).
-    /// </summary>
-    public static async Task EnsureDatabaseCreatedAsync(this IServiceProvider services)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.EnsureCreatedAsync();
     }
 }
