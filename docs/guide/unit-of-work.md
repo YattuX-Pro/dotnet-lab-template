@@ -21,7 +21,7 @@ Le **Unit of Work** (« unité de travail ») est le point d'entrée unique vers
 | --- | --- |
 | Le dépôt (`IItemRepository`) | **prépare** les modifications : `Add`, et plus tard `Remove`, etc. Rien ne part en base. |
 | Le Unit of Work (`IUnitOfWork`) | **donne accès aux dépôts** (`unitOfWork.Items`) et **enregistre** tout ce qu'ils ont préparé, en une seule fois, dans une seule transaction. |
-| Le cas d'utilisation (`ItemService`) | n'injecte **que** `IUnitOfWork`, et **décide quand** enregistrer : une fois, à la fin, quand toutes les règles métier sont passées. |
+| Le cas d'utilisation (`CreateItemCommandHandler`) | n'injecte **que** `IUnitOfWork`, et **décide quand** enregistrer : une fois, à la fin, quand toutes les règles métier sont passées. |
 
 Le même exemple devient « tout ou rien » :
 
@@ -39,7 +39,7 @@ Un service n'a donc qu'une seule dépendance de persistance, quel que soit le no
 | --- | --- | --- |
 | [IUnitOfWork.cs](../../src/Lab.Domain/Abstractions/IUnitOfWork.cs) | Domain, dossier `Abstractions/` | le port : ce dont le cas d'utilisation a besoin |
 | [UnitOfWork.cs](../../src/Lab.Infrastructure/Persistence/UnitsOfWork/UnitOfWork.cs) | Infrastructure, dossier `Persistence/UnitsOfWork/` | l'implémentation EF Core |
-| [ItemService.cs](../../src/Lab.Application/Items/Services/ItemService.cs) | Application | appelle `unitOfWork.Items.Add(item)` puis `unitOfWork.SaveChangesAsync()` |
+| [CreateItemCommandHandler.cs](../../src/Lab.Application/Items/Handlers/CreateItemCommandHandler.cs) | Application | appelle `unitOfWork.Items.Add(item)` puis `unitOfWork.SaveChangesAsync()` |
 | [DependencyInjection.cs](../../src/Lab.Infrastructure/DependencyInjection.cs) | Infrastructure | `services.AddScoped<IUnitOfWork, UnitOfWork>()` ; les dépôts ne sont plus enregistrés seuls |
 
 ## Ajouter un nouveau dépôt
@@ -67,7 +67,7 @@ Le `DbContext` d'EF Core **est déjà** un Unit of Work : son *change tracker* r
 
 Le point clé : `UnitOfWork` crée lui-même chaque dépôt avec **son** `AppDbContext`. Tous les dépôts partagent donc la même instance, et ce qu'ils ajoutent, le Unit of Work le voit et l'enregistre. L'`AppDbContext` et le Unit of Work sont enregistrés en **Scoped** : une instance par requête HTTP.
 
-Pourquoi ne pas injecter directement `AppDbContext` dans `ItemService` ? Parce que l'Application ne doit pas dépendre d'EF Core (le test `LayerDependencyTests` l'interdit). Avec l'interface, le cas d'utilisation reste testable avec un faux ([FakeUnitOfWork.cs](../../tests/Lab.UnitTests/Fakes/FakeUnitOfWork.cs)), sans base.
+Pourquoi ne pas injecter directement `AppDbContext` dans `CreateItemCommandHandler` ? Parce que l'Application ne doit pas dépendre d'EF Core (le test `LayerDependencyTests` l'interdit). Avec l'interface, le cas d'utilisation reste testable avec un faux ([FakeUnitOfWork.cs](../../tests/Lab.UnitTests/Fakes/FakeUnitOfWork.cs)), sans base.
 
 ## Les transactions explicites
 
@@ -88,9 +88,9 @@ Si une exception est levée dans le bloc, la transaction est annulée (rollback)
 
 | Test | Ce qu'il prouve |
 | --- | --- |
-| [ItemServiceTests](../../tests/Lab.UnitTests/Application/Items/ItemServiceTests.cs) | le cas d'utilisation enregistre une seule fois, et rien du tout si une règle métier échoue |
+| [CreateItemCommandHandlerTests](../../tests/Lab.UnitTests/Application/Items/CreateItemCommandHandlerTests.cs) | le cas d'utilisation enregistre une seule fois, et rien du tout si une règle métier échoue |
 | [UnitOfWorkTests](../../tests/Lab.IntegrationTests/Persistence/UnitOfWorkTests.cs) | contre un vrai PostgreSQL : rien n'est écrit sans `SaveChangesAsync`, et une erreur dans une transaction annule tout |
-| [UnitOfWorkConventionTests](../../tests/Lab.ArchitectureTests/Conventions/UnitOfWorkConventionTests.cs) | aucun dépôt n'expose `SaveChanges`, chaque dépôt est exposé par `IUnitOfWork`, aucun service n'injecte un dépôt directement |
+| [UnitOfWorkConventionTests](../../tests/Lab.ArchitectureTests/Conventions/UnitOfWorkConventionTests.cs) | aucun dépôt n'expose `SaveChanges`, chaque dépôt est exposé par `IUnitOfWork`, aucun handler ni service n'injecte un dépôt directement |
 | [FolderConventionTests](../../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) | `UnitOfWork` est dans `UnitsOfWork/`, les ports du domaine dans `Repositories/` ou `Abstractions/` |
 
 ## Exercice

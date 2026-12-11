@@ -14,5 +14,6 @@ Plan conseillé :
 Déjà disponible :
 
 - [`unit-of-work.md`](unit-of-work.md) : le Unit of Work, pourquoi les dépôts n'enregistrent plus eux-mêmes.
+- [`pipeline-behaviors.md`](pipeline-behaviors.md) : commandes, requêtes, handlers et le pipeline qui journalise chaque message.
 
 Chaque fichier se termine par un exercice et un lien vers la documentation officielle.
