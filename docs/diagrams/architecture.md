@@ -10,7 +10,7 @@ flowchart LR
     Api --> Infrastructure
     Infrastructure[Lab.Infrastructure<br/>EF Core, PostgreSQL] --> Application
     Application[Lab.Application<br/>cas d'utilisation] --> Domain
-    Infrastructure -. implémente IItemRepository .-> Domain
+    Infrastructure -. implémente IItemRepository et IUnitOfWork .-> Domain
     Domain[Lab.Domain<br/>entités, règles, ports]
 ```
 
@@ -23,6 +23,7 @@ sequenceDiagram
     participant S as ItemService (Application)
     participant D as Item (Domain)
     participant R as ItemRepository (Infrastructure)
+    participant U as UnitOfWork (Infrastructure)
     participant P as PostgreSQL
     C->>E: POST /items { title }
     E->>S: CreateAsync(command)
@@ -31,8 +32,9 @@ sequenceDiagram
         D-->>E: DomainException
         E-->>C: 400 application/problem+json
     else titre valide
-        S->>R: Add(item) puis SaveChangesAsync()
-        R->>P: INSERT INTO items
+        S->>R: Add(item) : préparé en mémoire
+        S->>U: SaveChangesAsync()
+        U->>P: INSERT INTO items (une transaction)
         S-->>E: ItemResponse
         E-->>C: 201 Created + Location
     end

@@ -35,6 +35,7 @@ Règle du projet : **un fichier contient un seul type**, et **un dossier ne regr
 
 ```
 src/Lab.Domain/
+├── Abstractions/            IUnitOfWork              ports communs à toutes les fonctionnalités
 ├── Exceptions/              DomainException          erreurs métier communes
 └── Items/
     ├── Entities/            Item                     entités et leurs règles
@@ -51,7 +52,8 @@ src/Lab.Infrastructure/
 └── Persistence/
     ├── Contexts/            AppDbContext
     ├── Configurations/      ItemConfiguration        mapping EF Core des tables
-    ├── Repositories/        ItemRepository           implémentations des ports
+    ├── Repositories/        ItemRepository           implémentations des ports (préparent, n'enregistrent pas)
+    ├── UnitsOfWork/         UnitOfWork               enregistre tout en une seule transaction
     └── Initializers/        DatabaseInitializer      création de la base en développement
 src/Lab.Api/
 ├── Program.cs                                        composition root
@@ -67,6 +69,10 @@ Pour une nouvelle fonctionnalité (par exemple `Projects`), recopiez la même st
 ### Mapping avec Mapster
 
 Les conversions entité → DTO passent par [Mapster](https://github.com/MapsterMapper/Mapster) : `item.Adapt<ItemResponse>()`. Quand les noms de propriétés sont identiques, il n'y a rien à écrire. Sinon, on ajoute une classe `IRegister` dans le dossier `Mappings/` de la fonctionnalité ; `AddApplication()` les charge toutes. Le test `MappingConfigTests` échoue si une propriété d'un DTO n'a pas de source.
+
+### Unit of Work
+
+Les dépôts **préparent** les modifications (`repository.Add(item)`), mais ne les enregistrent jamais. C'est le cas d'utilisation qui décide quand tout part en base, en une seule transaction, avec `IUnitOfWork.SaveChangesAsync()`. Si une règle métier échoue avant, rien n'est écrit. Avec EF Core, c'est simple : le `DbContext` est enregistré en Scoped, donc les dépôts et le Unit of Work d'une même requête partagent la même instance. Explications et exemples : [docs/guide/unit-of-work.md](docs/guide/unit-of-work.md).
 
 Le parcours complet d'une requête et le graphe des dépendances sont dans [docs/diagrams/architecture.md](docs/diagrams/architecture.md).
 
@@ -141,6 +147,7 @@ Publier une nouvelle version : poussez un tag SemVer, par exemple `git tag v1.1.
 | DTO : ce qui entre et ce qui sort | [CreateItemCommand.cs](src/Lab.Application/Items/Dtos/CreateItemCommand.cs), [ItemResponse.cs](src/Lab.Application/Items/Dtos/ItemResponse.cs) |
 | Mapping entité → DTO avec Mapster (`Adapt<T>()`) | [ItemMappingConfig.cs](src/Lab.Application/Items/Mappings/ItemMappingConfig.cs) |
 | Adaptateur EF Core | [ItemRepository.cs](src/Lab.Infrastructure/Persistence/Repositories/ItemRepository.cs) |
+| Unit of Work : un seul enregistrement par cas d'utilisation | [IUnitOfWork.cs](src/Lab.Domain/Abstractions/IUnitOfWork.cs), [UnitOfWork.cs](src/Lab.Infrastructure/Persistence/UnitsOfWork/UnitOfWork.cs) |
 | Erreur métier → 400 ProblemDetails | [DomainExceptionHandler.cs](src/Lab.Api/ExceptionHandlers/DomainExceptionHandler.cs) |
 | Composition root | [Program.cs](src/Lab.Api/Program.cs) |
 
@@ -152,14 +159,15 @@ Le guide détaillé se trouve dans [docs/guide](docs/guide/README.md).
 2. Remplacez `ItemRepository` par une implémentation en mémoire sans modifier Domain ni Application.
 3. Ajoutez une référence de Lab.Domain vers EF Core et observez quel test échoue.
 4. Ajoutez un endpoint `PUT /items/{id}` qui renomme un élément.
+5. Remettez une méthode `SaveChangesAsync` dans `IItemRepository` et observez quel test échoue.
 
 ## 7. Tests
 
 | Projet | Ce qu'il prouve | Base de données |
 | --- | --- | --- |
 | Lab.UnitTests | les règles métier et les cas d'utilisation | non |
-| Lab.ArchitectureTests | la règle de dépendance entre couches et la convention « un rôle par dossier » | non |
-| Lab.IntegrationTests | l'API de bout en bout : 201, 400 ProblemDetails, 404, /health | PostgreSQL réel (Testcontainers) |
+| Lab.ArchitectureTests | la règle de dépendance entre couches, la convention « un rôle par dossier » et l'absence de SaveChanges dans les dépôts | non |
+| Lab.IntegrationTests | l'API de bout en bout (201, 400 ProblemDetails, 404, /health) et le Unit of Work (commit, rollback) | PostgreSQL réel (Testcontainers) |
 
 La CI GitHub Actions lance le build, les tests et la couverture à chaque push, puis construit l'image Docker. Dans le dépôt du template, un second workflow vérifie aussi que le package NuGet s'installe et génère un projet qui compile.
 
