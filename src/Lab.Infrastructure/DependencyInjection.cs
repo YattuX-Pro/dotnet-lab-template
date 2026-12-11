@@ -1,7 +1,5 @@
 using Lab.Domain.Abstractions;
-using Lab.Domain.Items.Repositories;
 using Lab.Infrastructure.Persistence.Contexts;
-using Lab.Infrastructure.Persistence.Repositories;
 using Lab.Infrastructure.Persistence.UnitsOfWork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -17,10 +15,10 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("La chaîne de connexion 'ConnectionStrings:Database' est absente.");
 
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
-        // Scoped : une instance par requête HTTP. Les dépôts et le Unit of Work reçoivent donc
-        // le même AppDbContext, et un seul SaveChanges enregistre tout ce que la requête a préparé.
+        // Scoped : une instance par requête HTTP. Les dépôts ne sont pas enregistrés ici :
+        // le Unit of Work les crée lui-même avec son AppDbContext, et les services y accèdent
+        // par lui (unitOfWork.Items). Un seul SaveChanges enregistre tout ce que la requête a préparé.
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IItemRepository, ItemRepository>();
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
         return services;

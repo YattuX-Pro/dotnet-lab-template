@@ -1,16 +1,23 @@
 using Lab.Domain.Abstractions;
+using Lab.Domain.Items.Repositories;
 using Lab.Infrastructure.Persistence.Contexts;
+using Lab.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lab.Infrastructure.Persistence.UnitsOfWork;
 
 /// <summary>
 /// Implémentation EF Core du Unit of Work. Le DbContext suit déjà toutes les modifications
-/// (change tracker) : il suffit de partager la même instance, enregistrée en Scoped, entre
-/// les dépôts et cette classe pour que tout ce qu'ils préparent parte en un seul SaveChanges.
+/// (change tracker) : chaque dépôt est créé ici avec le même DbContext, donc tout ce qu'ils
+/// préparent part en un seul SaveChanges.
 /// </summary>
 internal sealed class UnitOfWork(AppDbContext db) : IUnitOfWork
 {
+    private ItemRepository? _items;
+
+    // Créé à la première utilisation, puis réutilisé pendant toute la requête.
+    public IItemRepository Items => _items ??= new ItemRepository(db);
+
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
