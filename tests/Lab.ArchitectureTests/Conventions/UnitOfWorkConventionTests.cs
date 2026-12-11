@@ -1,23 +1,56 @@
 using System.Reflection;
+using Lab.Domain.Abstractions;
 using Lab.Domain.Exceptions;
 
 namespace Lab.ArchitectureTests.Conventions;
 
-// Avec un Unit of Work, un dépôt prépare les modifications mais ne les enregistre jamais :
-// seul IUnitOfWork expose SaveChangesAsync. Ce test empêche de remettre un SaveChanges dans un dépôt.
+// Règles du Unit of Work :
+// - un dépôt prépare les modifications mais ne les enregistre jamais (seul IUnitOfWork a SaveChangesAsync) ;
+// - chaque dépôt du domaine est exposé par IUnitOfWork ;
+// - les services passent par IUnitOfWork au lieu d'injecter les dépôts.
 public sealed class UnitOfWorkConventionTests
 {
     private static readonly Assembly Domain = typeof(DomainException).Assembly;
+    private static readonly Assembly Application = typeof(Lab.Application.DependencyInjection).Assembly;
+
+    private static IEnumerable<Type> RepositoryInterfaces => Domain.GetTypes()
+        .Where(type => type.IsInterface && type.Name.EndsWith("Repository", StringComparison.Ordinal));
 
     [Fact]
     public void Les_depots_n_enregistrent_pas_eux_memes()
     {
-        var offenders = Domain.GetTypes()
-            .Where(type => type.IsInterface && type.Name.EndsWith("Repository", StringComparison.Ordinal))
+        var offenders = RepositoryInterfaces
             .Where(type => type.GetMethods().Any(method => method.Name.StartsWith("SaveChanges", StringComparison.Ordinal)))
             .Select(type => type.FullName)
             .ToList();
 
         offenders.ShouldBeEmpty("Ces dépôts exposent SaveChanges : passez par IUnitOfWork à la place.");
+    }
+
+    [Fact]
+    public void Chaque_depot_est_expose_par_le_unit_of_work()
+    {
+        var exposed = typeof(IUnitOfWork).GetProperties().Select(property => property.PropertyType).ToHashSet();
+
+        var missing = RepositoryInterfaces
+            .Where(type => !exposed.Contains(type))
+            .Select(type => type.FullName)
+            .ToList();
+
+        missing.ShouldBeEmpty("Ajoutez une propriété pour ces dépôts dans IUnitOfWork (et dans UnitOfWork).");
+    }
+
+    [Fact]
+    public void Les_services_n_injectent_pas_les_depots_directement()
+    {
+        var offenders = Application.GetTypes()
+            .Where(type => type.Namespace?.EndsWith(".Services", StringComparison.Ordinal) == true)
+            .Where(type => type.GetConstructors()
+                .SelectMany(constructor => constructor.GetParameters())
+                .Any(parameter => RepositoryInterfaces.Contains(parameter.ParameterType)))
+            .Select(type => type.FullName)
+            .ToList();
+
+        offenders.ShouldBeEmpty("Ces services injectent un dépôt : injectez IUnitOfWork et utilisez sa propriété.");
     }
 }
