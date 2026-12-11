@@ -1,6 +1,5 @@
 using Lab.Domain.Abstractions;
 using Lab.Domain.Items.Entities;
-using Lab.Domain.Items.Repositories;
 using Lab.IntegrationTests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +10,16 @@ namespace Lab.IntegrationTests.Persistence;
 public sealed class UnitOfWorkTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
+    public void Les_depots_d_une_meme_requete_sont_les_memes_instances()
+    {
+        using var scope = factory.Services.CreateScope();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+        unitOfWork.Items.ShouldBeSameAs(unitOfWork.Items);
+        scope.ServiceProvider.GetRequiredService<IUnitOfWork>().ShouldBeSameAs(unitOfWork);
+    }
+
+    [Fact]
     public async Task Rien_n_est_ecrit_tant_que_SaveChangesAsync_n_est_pas_appele()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -18,7 +27,7 @@ public sealed class UnitOfWorkTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            scope.ServiceProvider.GetRequiredService<IItemRepository>().Add(item);
+            scope.ServiceProvider.GetRequiredService<IUnitOfWork>().Items.Add(item);
         }
 
         (await FindAsync(item.Id, ct)).ShouldBeNull();
@@ -33,11 +42,11 @@ public sealed class UnitOfWorkTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            var repository = scope.ServiceProvider.GetRequiredService<IItemRepository>();
-            repository.Add(first);
-            repository.Add(second);
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            unitOfWork.Items.Add(first);
+            unitOfWork.Items.Add(second);
 
-            var written = await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(ct);
+            var written = await unitOfWork.SaveChangesAsync(ct);
             written.ShouldBe(2);
         }
 
@@ -53,13 +62,12 @@ public sealed class UnitOfWorkTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            var repository = scope.ServiceProvider.GetRequiredService<IItemRepository>();
             var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
             await Should.ThrowAsync<InvalidOperationException>(() => unitOfWork.ExecuteInTransactionAsync(
                 async token =>
                 {
-                    repository.Add(saved);
+                    unitOfWork.Items.Add(saved);
                     await unitOfWork.SaveChangesAsync(token); // écrit dans la transaction, pas encore validé
                     throw new InvalidOperationException("Échec au milieu du cas d'utilisation.");
                 },
@@ -77,13 +85,12 @@ public sealed class UnitOfWorkTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            var repository = scope.ServiceProvider.GetRequiredService<IItemRepository>();
             var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
             await unitOfWork.ExecuteInTransactionAsync(
                 token =>
                 {
-                    repository.Add(item);
+                    unitOfWork.Items.Add(item);
                     return Task.CompletedTask;
                 },
                 ct);
@@ -95,6 +102,6 @@ public sealed class UnitOfWorkTests(ApiFactory factory) : IClassFixture<ApiFacto
     private async Task<Item?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IItemRepository>().GetByIdAsync(id, cancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().Items.GetByIdAsync(id, cancellationToken);
     }
 }

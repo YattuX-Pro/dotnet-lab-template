@@ -22,8 +22,8 @@ sequenceDiagram
     participant E as ItemEndpoints (Api)
     participant S as ItemService (Application)
     participant D as Item (Domain)
-    participant R as ItemRepository (Infrastructure)
     participant U as UnitOfWork (Infrastructure)
+    participant R as ItemRepository (Infrastructure)
     participant P as PostgreSQL
     C->>E: POST /items { title }
     E->>S: CreateAsync(command)
@@ -32,6 +32,8 @@ sequenceDiagram
         D-->>E: DomainException
         E-->>C: 400 application/problem+json
     else titre valide
+        S->>U: Items
+        U-->>S: ItemRepository (même DbContext)
         S->>R: Add(item) : préparé en mémoire
         S->>U: SaveChangesAsync()
         U->>P: INSERT INTO items (une transaction)

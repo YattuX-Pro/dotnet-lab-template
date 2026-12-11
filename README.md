@@ -35,7 +35,7 @@ Règle du projet : **un fichier contient un seul type**, et **un dossier ne regr
 
 ```
 src/Lab.Domain/
-├── Abstractions/            IUnitOfWork              ports communs à toutes les fonctionnalités
+├── Abstractions/            IUnitOfWork              ports communs : regroupe les dépôts et enregistre
 ├── Exceptions/              DomainException          erreurs métier communes
 └── Items/
     ├── Entities/            Item                     entités et leurs règles
@@ -53,7 +53,7 @@ src/Lab.Infrastructure/
     ├── Contexts/            AppDbContext
     ├── Configurations/      ItemConfiguration        mapping EF Core des tables
     ├── Repositories/        ItemRepository           implémentations des ports (préparent, n'enregistrent pas)
-    ├── UnitsOfWork/         UnitOfWork               enregistre tout en une seule transaction
+    ├── UnitsOfWork/         UnitOfWork               crée les dépôts, enregistre en une seule transaction
     └── Initializers/        DatabaseInitializer      création de la base en développement
 src/Lab.Api/
 ├── Program.cs                                        composition root
@@ -72,7 +72,7 @@ Les conversions entité → DTO passent par [Mapster](https://github.com/Mapster
 
 ### Unit of Work
 
-Les dépôts **préparent** les modifications (`repository.Add(item)`), mais ne les enregistrent jamais. C'est le cas d'utilisation qui décide quand tout part en base, en une seule transaction, avec `IUnitOfWork.SaveChangesAsync()`. Si une règle métier échoue avant, rien n'est écrit. Avec EF Core, c'est simple : le `DbContext` est enregistré en Scoped, donc les dépôts et le Unit of Work d'une même requête partagent la même instance. Explications et exemples : [docs/guide/unit-of-work.md](docs/guide/unit-of-work.md).
+`IUnitOfWork` rassemble tous les dépôts : un service n'injecte que lui et écrit `unitOfWork.Items.Add(item)`. Les dépôts **préparent** les modifications, mais ne les enregistrent jamais. C'est le cas d'utilisation qui décide quand tout part en base, en une seule transaction, avec `unitOfWork.SaveChangesAsync()`. Si une règle métier échoue avant, rien n'est écrit. Pour un nouveau dépôt, ajoutez sa propriété dans `IUnitOfWork` et `UnitOfWork` ; un test d'architecture le vérifie. Explications et exemples : [docs/guide/unit-of-work.md](docs/guide/unit-of-work.md).
 
 Le parcours complet d'une requête et le graphe des dépendances sont dans [docs/diagrams/architecture.md](docs/diagrams/architecture.md).
 
@@ -156,7 +156,7 @@ Le guide détaillé se trouve dans [docs/guide](docs/guide/README.md).
 ## 6. Exercices
 
 1. Ajoutez la règle « un titre ne peut pas commencer par un chiffre » en TDD, dans le domaine uniquement.
-2. Remplacez `ItemRepository` par une implémentation en mémoire sans modifier Domain ni Application.
+2. Remplacez `UnitOfWork` et `ItemRepository` par des implémentations en mémoire sans modifier Domain ni Application.
 3. Ajoutez une référence de Lab.Domain vers EF Core et observez quel test échoue.
 4. Ajoutez un endpoint `PUT /items/{id}` qui renomme un élément.
 5. Remettez une méthode `SaveChangesAsync` dans `IItemRepository` et observez quel test échoue.

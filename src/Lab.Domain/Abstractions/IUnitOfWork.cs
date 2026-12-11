@@ -1,13 +1,22 @@
+using Lab.Domain.Items.Repositories;
+
 namespace Lab.Domain.Abstractions;
 
 /// <summary>
-/// Unit of Work : regroupe toutes les modifications d'un cas d'utilisation et les enregistre
-/// en une seule fois. Les dépôts ajoutent, modifient ou suppriment en mémoire ; seul le
-/// cas d'utilisation décide quand tout part en base, en appelant <see cref="SaveChangesAsync"/>.
-/// Port commun à toutes les fonctionnalités, implémenté dans Infrastructure.
+/// Unit of Work : point d'entrée unique vers la persistance pour un cas d'utilisation.
+/// Il regroupe tous les dépôts (qui préparent les modifications en mémoire) et les enregistre
+/// en une seule fois avec <see cref="SaveChangesAsync"/>. Les services n'injectent que cette
+/// interface. Port commun à toutes les fonctionnalités, implémenté dans Infrastructure.
 /// </summary>
+/// <remarks>
+/// Nouvelle fonctionnalité avec un dépôt (par exemple IProjectRepository) : ajoutez ici une
+/// propriété <c>IProjectRepository Projects { get; }</c>, puis implémentez-la dans UnitOfWork.
+/// </remarks>
 public interface IUnitOfWork
 {
+    /// <summary>Dépôt des éléments. Tous les dépôts partagent la même session de base.</summary>
+    IItemRepository Items { get; }
+
     /// <summary>
     /// Enregistre en base, en une seule transaction, tout ce que les dépôts ont préparé.
     /// Renvoie le nombre de lignes écrites.

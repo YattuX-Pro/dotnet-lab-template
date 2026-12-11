@@ -13,13 +13,12 @@ public sealed class ItemServiceTests
     public async Task CreateAsync_enregistre_l_element_et_le_renvoie()
     {
         var now = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
-        var repository = new InMemoryItemRepository();
         var unitOfWork = new FakeUnitOfWork();
-        IItemService service = new ItemService(repository, unitOfWork, new FixedClock(now));
+        IItemService service = new ItemService(unitOfWork, new FixedClock(now));
 
         var response = await service.CreateAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);
 
-        repository.Items.ShouldHaveSingleItem().Id.ShouldBe(response.Id);
+        unitOfWork.Items.All.ShouldHaveSingleItem().Id.ShouldBe(response.Id);
         response.CreatedAt.ShouldBe(now);
     }
 
@@ -27,7 +26,7 @@ public sealed class ItemServiceTests
     public async Task CreateAsync_valide_par_un_seul_enregistrement_du_unit_of_work()
     {
         var unitOfWork = new FakeUnitOfWork();
-        IItemService service = new ItemService(new InMemoryItemRepository(), unitOfWork, TimeProvider.System);
+        IItemService service = new ItemService(unitOfWork, TimeProvider.System);
 
         await service.CreateAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);
 
@@ -37,14 +36,13 @@ public sealed class ItemServiceTests
     [Fact]
     public async Task CreateAsync_n_enregistre_rien_si_une_regle_metier_echoue()
     {
-        var repository = new InMemoryItemRepository();
         var unitOfWork = new FakeUnitOfWork();
-        IItemService service = new ItemService(repository, unitOfWork, TimeProvider.System);
+        IItemService service = new ItemService(unitOfWork, TimeProvider.System);
 
         await Should.ThrowAsync<DomainException>(
             () => service.CreateAsync(new CreateItemCommand(""), TestContext.Current.CancellationToken));
 
-        repository.Items.ShouldBeEmpty();
+        unitOfWork.Items.All.ShouldBeEmpty();
         unitOfWork.SaveCount.ShouldBe(0);
     }
 
@@ -52,7 +50,7 @@ public sealed class ItemServiceTests
     public async Task GetAsync_renvoie_null_si_l_element_n_existe_pas()
     {
         var unitOfWork = new FakeUnitOfWork();
-        IItemService service = new ItemService(new InMemoryItemRepository(), unitOfWork, TimeProvider.System);
+        IItemService service = new ItemService(unitOfWork, TimeProvider.System);
 
         var response = await service.GetAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
