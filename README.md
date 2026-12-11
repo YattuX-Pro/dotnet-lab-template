@@ -179,4 +179,4 @@ La CI GitHub Actions lance le build, les tests et la couverture à chaque push, 
 
 ---
 
-Conventions : [Conventional Commits](https://www.conventionalcommits.org/fr/), versions SemVer (`v1.0.0` à la publication), licence [MIT](LICENSE). Aucun secret n'est versionné : les identifiants de `deploy/docker-compose.yml` et `appsettings.Development.json` ne servent qu'en local.
+Conventions : branches `develop` (toutes les nouveautés, via pull request) et `main` (versions publiées), [Conventional Commits](https://www.conventionalcommits.org/fr/), versions SemVer (`v1.0.0` à la publication), licence [MIT](LICENSE). Aucun secret n'est versionné : les identifiants de `deploy/docker-compose.yml` et `appsettings.Development.json` ne servent qu'en local.
