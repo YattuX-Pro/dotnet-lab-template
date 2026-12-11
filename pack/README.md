@@ -23,6 +23,14 @@ dotnet test --solution TaskFlow.slnx
 
 Le nom donné à `-o` (ou à `-n`) remplace `Lab` partout : solution, projets, dossiers et namespaces.
 
+## Templates inclus
+
+| Commande | Contenu |
+| --- | --- |
+| `dotnet new yatt-clean -o TaskFlow` | API .NET 10 en Clean Architecture |
+
+D'autres templates (modulith, microservices) rejoindront ce même package.
+
 ## Mise à jour et désinstallation
 
 ```bash

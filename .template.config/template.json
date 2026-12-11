@@ -53,11 +53,13 @@
         ".template.config/**",
         ".git/**",
         "pack/**",
+        "templates/**",
         "scripts/rename.sh",
         ".github/workflows/template-package.yml",
         "**/TestResults/**"
       ]
     }
   ],
-  "postActions": []
+  "postActions": [],
+  "groupIdentity": "Yatt.Templates.CleanArchitecture"
 }

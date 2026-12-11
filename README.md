@@ -78,6 +78,8 @@ Le dépôt du template contient deux fichiers en plus, qui ne sont pas copiés d
 - `.template.config/template.json` décrit le template pour `dotnet new` (nom court `yatt-clean`, remplacement de `Lab.`) ;
 - `pack/Yatt.Templates.csproj` emballe tout le dépôt dans le package NuGet `Yatt.Templates`.
 
+Le package peut contenir plusieurs templates. Pour en ajouter un (par exemple `yatt-modulith` ou `yatt-microservices`), créez un dossier `templates/<nom court>/` avec son propre `.template.config/template.json` (un `shortName` et une `identity` différents) : il est emballé automatiquement dans le même package, à côté de `yatt-clean`.
+
 Tester une modification en local, sans rien publier :
 
 ```bash

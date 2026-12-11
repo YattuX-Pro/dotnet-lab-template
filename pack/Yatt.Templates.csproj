@@ -28,11 +28,24 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
+  <!--
+    Un package, plusieurs templates : chaque template a son propre dossier dans content/,
+    avec son .template.config/template.json et un nom court différent.
+      content/yatt-clean/          dotnet new yatt-clean -o TaskFlow     (la racine de ce dépôt)
+      content/yatt-modulith/       dotnet new yatt-modulith -o Shop      (à venir : templates/yatt-modulith/)
+      content/yatt-microservices/  dotnet new yatt-microservices -o Orders (à venir : templates/yatt-microservices/)
+  -->
   <ItemGroup>
-    <!-- Tout le dépôt devient le contenu du template, sauf ce qui ne doit pas être copié dans un nouveau projet. -->
+    <!-- yatt-clean : tout le dépôt, sauf ce qui ne doit pas être copié dans un nouveau projet. -->
     <Content Include="..\**\*"
-             Exclude="..\**\bin\**;..\**\obj\**;..\.git\**;..\.vs\**;..\.idea\**;..\.vscode\**;..\**\TestResults\**;..\artifacts\**;..\pack\**;..\scripts\rename.sh;..\.github\workflows\template-package.yml;..\**\*.user;..\**\.DS_Store"
+             Exclude="..\.git\**;..\.vs\**;..\.idea\**;..\.vscode\**;..\artifacts\**;..\pack\**;..\templates\**;..\scripts\rename.sh;..\.github\workflows\template-package.yml;..\**\bin\**;..\**\obj\**;..\**\TestResults\**;..\**\*.user;..\**\.DS_Store"
+             PackagePath="content\yatt-clean" />
+
+    <!-- Les autres templates : chaque dossier templates/<nom court>/ devient content/<nom court>/. -->
+    <Content Include="..\templates\**\*"
+             Exclude="..\templates\**\bin\**;..\templates\**\obj\**;..\templates\**\TestResults\**;..\templates\**\*.user;..\templates\**\.DS_Store"
              PackagePath="content" />
+
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>
