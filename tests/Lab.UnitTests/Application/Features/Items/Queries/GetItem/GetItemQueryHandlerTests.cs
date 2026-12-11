@@ -1,9 +1,8 @@
-using Lab.Application.Items.Handlers;
-using Lab.Application.Items.Queries;
+using Lab.Application.Features.Items.Queries.GetItem;
 using Lab.Domain.Items.Entities;
 using Lab.UnitTests.Fakes;
 
-namespace Lab.UnitTests.Application.Items;
+namespace Lab.UnitTests.Application.Features.Items.Queries.GetItem;
 
 public sealed class GetItemQueryHandlerTests
 {
@@ -17,7 +16,7 @@ public sealed class GetItemQueryHandlerTests
 
         var response = await handler.HandleAsync(new GetItemQuery(item.Id), TestContext.Current.CancellationToken);
 
-        response.ShouldNotBeNull().Title.ShouldBe("Lab 01");
+        response.ShouldBe(new GetItemResponse(item.Id, "Lab 01", DateTimeOffset.UnixEpoch));
     }
 
     [Fact]

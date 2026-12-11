@@ -30,7 +30,7 @@ public sealed class MessagingConventionTests
             .Select(entry => $"{entry.message.FullName} : {entry.count} handler(s)")
             .ToList();
 
-        problems.ShouldBeEmpty("Chaque commande ou requête doit avoir un, et un seul, handler dans un dossier Handlers.");
+        problems.ShouldBeEmpty("Chaque commande ou requête doit avoir un, et un seul, handler, rangé dans le même dossier qu'elle.");
     }
 
     [Fact]

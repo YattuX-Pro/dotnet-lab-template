@@ -40,8 +40,8 @@ sequenceDiagram
         S->>R: Add(item) : préparé en mémoire
         S->>U: SaveChangesAsync()
         U->>P: INSERT INTO items (une transaction)
-        S-->>M: ItemResponse
-        M-->>E: ItemResponse (« Fin de CreateItemCommand en … ms »)
+        S-->>M: CreateItemResponse
+        M-->>E: CreateItemResponse (« Fin de CreateItemCommand en … ms »)
         E-->>C: 201 Created + Location
     end
 ```

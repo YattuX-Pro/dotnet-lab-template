@@ -31,7 +31,9 @@ tests/
 
 ### Un rôle par fichier, un rôle par dossier
 
-Règle du projet : **un fichier contient un seul type**, et **un dossier ne regroupe que des types du même rôle**. On range d'abord par fonctionnalité (`Items/`), puis par rôle. Le namespace suit toujours le dossier.
+Règle du projet : **un fichier contient un seul type**, et **un dossier ne regroupe que des types du même rôle**. Le namespace suit toujours le dossier.
+
+Dans l'Application, les cas d'utilisation sont rangés **par feature, puis par cas d'utilisation** (*vertical slices*) : `Features/<Feature>/Commands/<Cas>/` contient la commande, son handler et ses DTO ; `Features/<Feature>/Queries/<Cas>/` la même chose pour une requête. Tout ce qu'il faut pour comprendre ou modifier un cas d'utilisation est dans un seul dossier.
 
 ```
 src/Lab.Domain/
@@ -46,12 +48,12 @@ src/Lab.Application/
 │   ├── Interfaces/          IRequest, IRequestHandler, IPipelineBehavior, ISender   contrats du médiateur
 │   └── Senders/             Sender                   trouve le handler et le fait passer par le pipeline
 ├── Behaviors/               LoggingBehavior          étapes du pipeline communes à tous les messages
-└── Items/
-    ├── Commands/            CreateItemCommand        messages qui modifient
-    ├── Queries/             GetItemQuery             messages qui lisent
-    ├── Handlers/            CreateItemCommandHandler, GetItemQueryHandler   cas d'utilisation, un par message
-    ├── Dtos/                ItemResponse             données qui sortent
-    └── Mappings/            ItemMappingConfig        configuration Mapster (IRegister)
+└── Features/
+    └── Items/                                        une feature = un dossier
+        ├── Commands/                                 uniquement des commandes (elles modifient)
+        │   └── CreateItem/      CreateItemCommand, CreateItemCommandHandler, CreateItemResponse
+        └── Queries/                                  uniquement des requêtes (elles lisent)
+            └── GetItem/         GetItemQuery, GetItemQueryHandler, GetItemResponse
 src/Lab.Infrastructure/
 ├── DependencyInjection.cs
 └── Persistence/
@@ -64,16 +66,16 @@ src/Lab.Api/
 ├── Program.cs                                        composition root
 ├── Endpoints/               ItemEndpoints
 └── ExceptionHandlers/       DomainExceptionHandler
-tests/Lab.UnitTests/         Domain/Items, Application/Items, Application/Behaviors, Application/Messaging, Application/Mappings, Fakes/
+tests/Lab.UnitTests/         Domain/Items, Application/Features/Items/..., Application/Behaviors, Application/Messaging, Application/Mappings, Fakes/
 tests/Lab.IntegrationTests/  Endpoints/, Fixtures/
 tests/Lab.ArchitectureTests/ Layers/, Conventions/, Helpers/
 ```
 
-Pour une nouvelle fonctionnalité (par exemple `Projects`), recopiez la même structure : `Domain/Projects/Entities`, `Application/Projects/Commands`, etc. La convention est vérifiée par [FolderConventionTests.cs](tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) : une interface de l'Application hors de `Interfaces/`, ou un `...Repository` hors de `Repositories/`, fait échouer les tests. Pour un nouveau rôle, créez son dossier et ajoutez sa règle dans ce test.
+Pour une nouvelle fonctionnalité (par exemple `Projects`), recopiez la même structure : `Domain/Projects/Entities`, `Application/Features/Projects/Commands/CreateProject/`, etc. La convention est vérifiée par [FolderConventionTests.cs](tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) : une interface de l'Application hors de `Interfaces/`, un `...Repository` hors de `Repositories/`, une commande hors de `Features/<Feature>/Commands/<Cas>/`, ou un handler qui n'est pas à côté de son message fait échouer les tests. Pour un nouveau rôle, créez son dossier et ajoutez sa règle dans ce test.
 
 ### Mapping avec Mapster
 
-Les conversions entité → DTO passent par [Mapster](https://github.com/MapsterMapper/Mapster) : `item.Adapt<ItemResponse>()`. Quand les noms de propriétés sont identiques, il n'y a rien à écrire. Sinon, on ajoute une classe `IRegister` dans le dossier `Mappings/` de la fonctionnalité ; `AddApplication()` les charge toutes. Le test `MappingConfigTests` échoue si une propriété d'un DTO n'a pas de source.
+Les conversions entité → DTO passent par [Mapster](https://github.com/MapsterMapper/Mapster) : `item.Adapt<CreateItemResponse>()`. **Aucune configuration par feature** : Mapster associe tout seul les propriétés qui portent le même nom. Il suffit donc de nommer les propriétés du DTO comme celles de l'entité. Le test [MappingConventionTests](tests/Lab.UnitTests/Application/Mappings/MappingConventionTests.cs) parcourt toutes les réponses de `Features/<Feature>` et échoue si l'une d'elles a une propriété sans équivalent dans l'entité de `Domain/<Feature>/Entities` (sinon elle partirait vide, sans erreur).
 
 ### Unit of Work
 
@@ -147,12 +149,12 @@ Publier une nouvelle version : poussez un tag SemVer, par exemple `git tag v1.1.
 | --- | --- |
 | Entité qui protège ses règles | [Item.cs](src/Lab.Domain/Items/Entities/Item.cs) |
 | Port déclaré dans le domaine | [IItemRepository.cs](src/Lab.Domain/Items/Repositories/IItemRepository.cs) |
-| Cas d'utilisation sans HTTP ni base (handler) | [CreateItemCommandHandler.cs](src/Lab.Application/Items/Handlers/CreateItemCommandHandler.cs) |
-| Commande et requête (CQRS) | [CreateItemCommand.cs](src/Lab.Application/Items/Commands/CreateItemCommand.cs), [GetItemQuery.cs](src/Lab.Application/Items/Queries/GetItemQuery.cs) |
+| Cas d'utilisation sans HTTP ni base (handler) | [CreateItemCommandHandler.cs](src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemCommandHandler.cs) |
+| Commande et requête (CQRS), une tranche par cas d'utilisation | [Commands/CreateItem/](src/Lab.Application/Features/Items/Commands/CreateItem), [Queries/GetItem/](src/Lab.Application/Features/Items/Queries/GetItem) |
 | Interface injectée dans l'API | [ISender.cs](src/Lab.Application/Messaging/Interfaces/ISender.cs) |
 | Pipeline behavior : journalisation de chaque message | [LoggingBehavior.cs](src/Lab.Application/Behaviors/LoggingBehavior.cs), guide [pipeline-behaviors.md](docs/guide/pipeline-behaviors.md) |
-| DTO : ce qui sort | [ItemResponse.cs](src/Lab.Application/Items/Dtos/ItemResponse.cs) |
-| Mapping entité → DTO avec Mapster (`Adapt<T>()`) | [ItemMappingConfig.cs](src/Lab.Application/Items/Mappings/ItemMappingConfig.cs) |
+| DTO propre à chaque cas d'utilisation | [CreateItemResponse.cs](src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemResponse.cs), [GetItemResponse.cs](src/Lab.Application/Features/Items/Queries/GetItem/GetItemResponse.cs) |
+| Mapping entité → DTO avec Mapster, sans configuration (`Adapt<T>()`) | [MappingConventionTests.cs](tests/Lab.UnitTests/Application/Mappings/MappingConventionTests.cs) |
 | Adaptateur EF Core | [ItemRepository.cs](src/Lab.Infrastructure/Persistence/Repositories/ItemRepository.cs) |
 | Unit of Work : un seul enregistrement par cas d'utilisation | [IUnitOfWork.cs](src/Lab.Domain/Abstractions/IUnitOfWork.cs), [UnitOfWork.cs](src/Lab.Infrastructure/Persistence/UnitsOfWork/UnitOfWork.cs) |
 | Erreur métier → 400 ProblemDetails | [DomainExceptionHandler.cs](src/Lab.Api/ExceptionHandlers/DomainExceptionHandler.cs) |

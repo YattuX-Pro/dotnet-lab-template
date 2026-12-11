@@ -7,7 +7,7 @@ namespace Lab.ArchitectureTests.Conventions;
 // Règles du Unit of Work :
 // - un dépôt prépare les modifications mais ne les enregistre jamais (seul IUnitOfWork a SaveChangesAsync) ;
 // - chaque dépôt du domaine est exposé par IUnitOfWork ;
-// - les handlers (et services) passent par IUnitOfWork au lieu d'injecter les dépôts.
+// - les handlers des features passent par IUnitOfWork au lieu d'injecter les dépôts.
 public sealed class UnitOfWorkConventionTests
 {
     private static readonly Assembly Domain = typeof(DomainException).Assembly;
@@ -44,14 +44,13 @@ public sealed class UnitOfWorkConventionTests
     public void Les_cas_d_utilisation_n_injectent_pas_les_depots_directement()
     {
         var offenders = Application.GetTypes()
-            .Where(type => type.Namespace?.EndsWith(".Handlers", StringComparison.Ordinal) == true
-                || type.Namespace?.EndsWith(".Services", StringComparison.Ordinal) == true)
+            .Where(type => type.Namespace?.StartsWith("Lab.Application.Features.", StringComparison.Ordinal) == true)
             .Where(type => type.GetConstructors()
                 .SelectMany(constructor => constructor.GetParameters())
                 .Any(parameter => RepositoryInterfaces.Contains(parameter.ParameterType)))
             .Select(type => type.FullName)
             .ToList();
 
-        offenders.ShouldBeEmpty("Ces cas d'utilisation injectent un dépôt : injectez IUnitOfWork et utilisez sa propriété.");
+        offenders.ShouldBeEmpty("Ces handlers injectent un dépôt : injectez IUnitOfWork et utilisez sa propriété.");
     }
 }

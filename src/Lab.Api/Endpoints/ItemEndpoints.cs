@@ -1,5 +1,5 @@
-using Lab.Application.Items.Commands;
-using Lab.Application.Items.Queries;
+using Lab.Application.Features.Items.Commands.CreateItem;
+using Lab.Application.Features.Items.Queries.GetItem;
 using Lab.Application.Messaging.Interfaces;
 
 namespace Lab.Api.Endpoints;
