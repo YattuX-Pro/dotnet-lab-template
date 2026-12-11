@@ -19,15 +19,54 @@ Chaque lab du programme doit respecter la même Definition of Done. Ce template 
 
 ```
 src/
-├── Lab.Domain          entités, règles métier, ports (aucun package)
-├── Lab.Application     cas d'utilisation, dépend du domaine seulement
-├── Lab.Infrastructure  EF Core + PostgreSQL, implémente les ports
-└── Lab.Api             Minimal APIs, ProblemDetails, OpenAPI, /health
+├── Lab.Domain              entités, règles métier, ports (aucun package)
+├── Lab.Application         cas d'utilisation, dépend du domaine seulement (+ Mapster)
+├── Lab.Infrastructure      EF Core + PostgreSQL, implémente les ports
+└── Lab.Api                 Minimal APIs, ProblemDetails, OpenAPI, /health
 tests/
-├── Lab.UnitTests          domaine et cas d'utilisation, sans base
-├── Lab.ArchitectureTests  règle de dépendance vérifiée par NetArchTest
-└── Lab.IntegrationTests   API complète + PostgreSQL via Testcontainers
+├── Lab.UnitTests           domaine et cas d'utilisation, sans base
+├── Lab.ArchitectureTests   règle de dépendance et convention des dossiers (NetArchTest)
+└── Lab.IntegrationTests    API complète + PostgreSQL via Testcontainers
 ```
+
+### Un rôle par fichier, un rôle par dossier
+
+Règle du projet : **un fichier contient un seul type**, et **un dossier ne regroupe que des types du même rôle**. On range d'abord par fonctionnalité (`Items/`), puis par rôle. Le namespace suit toujours le dossier.
+
+```
+src/Lab.Domain/
+├── Exceptions/              DomainException          erreurs métier communes
+└── Items/
+    ├── Entities/            Item                     entités et leurs règles
+    └── Repositories/        IItemRepository          ports (interfaces) de persistance
+src/Lab.Application/
+├── DependencyInjection.cs                            seul fichier à la racine : branche la couche
+└── Items/
+    ├── Dtos/                CreateItemCommand, ItemResponse   données qui entrent et qui sortent
+    ├── Interfaces/          IItemService             contrats des cas d'utilisation
+    ├── Services/            ItemService              implémentations des cas d'utilisation
+    └── Mappings/            ItemMappingConfig        configuration Mapster (IRegister)
+src/Lab.Infrastructure/
+├── DependencyInjection.cs
+└── Persistence/
+    ├── Contexts/            AppDbContext
+    ├── Configurations/      ItemConfiguration        mapping EF Core des tables
+    ├── Repositories/        ItemRepository           implémentations des ports
+    └── Initializers/        DatabaseInitializer      création de la base en développement
+src/Lab.Api/
+├── Program.cs                                        composition root
+├── Endpoints/               ItemEndpoints
+└── ExceptionHandlers/       DomainExceptionHandler
+tests/Lab.UnitTests/         Domain/Items, Application/Items, Application/Mappings, Fakes/
+tests/Lab.IntegrationTests/  Endpoints/, Fixtures/
+tests/Lab.ArchitectureTests/ Layers/, Conventions/, Helpers/
+```
+
+Pour une nouvelle fonctionnalité (par exemple `Projects`), recopiez la même structure : `Domain/Projects/Entities`, `Application/Projects/Dtos`, etc. La convention est vérifiée par [FolderConventionTests.cs](tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) : une interface de l'Application hors de `Interfaces/`, ou un `...Repository` hors de `Repositories/`, fait échouer les tests. Pour un nouveau rôle, créez son dossier et ajoutez sa règle dans ce test.
+
+### Mapping avec Mapster
+
+Les conversions entité → DTO passent par [Mapster](https://github.com/MapsterMapper/Mapster) : `item.Adapt<ItemResponse>()`. Quand les noms de propriétés sont identiques, il n'y a rien à écrire. Sinon, on ajoute une classe `IRegister` dans le dossier `Mappings/` de la fonctionnalité ; `AddApplication()` les charge toutes. Le test `MappingConfigTests` échoue si une propriété d'un DTO n'a pas de source.
 
 Le parcours complet d'une requête et le graphe des dépendances sont dans [docs/diagrams/architecture.md](docs/diagrams/architecture.md).
 
@@ -95,12 +134,14 @@ Publier une nouvelle version : poussez un tag SemVer, par exemple `git tag v1.1.
 
 | Concept | Où le voir |
 | --- | --- |
-| Entité qui protège ses règles | [Item.cs](src/Lab.Domain/Items/Item.cs) |
-| Port déclaré dans le domaine | [IItemRepository.cs](src/Lab.Domain/Items/IItemRepository.cs) |
-| Cas d'utilisation sans HTTP ni base | [ItemService.cs](src/Lab.Application/Items/ItemService.cs) |
-| Interface injectée dans l'API | [IItemService.cs](src/Lab.Application/Items/IItemService.cs) |
-| Adaptateur EF Core | [ItemRepository.cs](src/Lab.Infrastructure/Persistence/ItemRepository.cs) |
-| Erreur métier → 400 ProblemDetails | [DomainExceptionHandler.cs](src/Lab.Api/Errors/DomainExceptionHandler.cs) |
+| Entité qui protège ses règles | [Item.cs](src/Lab.Domain/Items/Entities/Item.cs) |
+| Port déclaré dans le domaine | [IItemRepository.cs](src/Lab.Domain/Items/Repositories/IItemRepository.cs) |
+| Cas d'utilisation sans HTTP ni base | [ItemService.cs](src/Lab.Application/Items/Services/ItemService.cs) |
+| Interface injectée dans l'API | [IItemService.cs](src/Lab.Application/Items/Interfaces/IItemService.cs) |
+| DTO : ce qui entre et ce qui sort | [CreateItemCommand.cs](src/Lab.Application/Items/Dtos/CreateItemCommand.cs), [ItemResponse.cs](src/Lab.Application/Items/Dtos/ItemResponse.cs) |
+| Mapping entité → DTO avec Mapster (`Adapt<T>()`) | [ItemMappingConfig.cs](src/Lab.Application/Items/Mappings/ItemMappingConfig.cs) |
+| Adaptateur EF Core | [ItemRepository.cs](src/Lab.Infrastructure/Persistence/Repositories/ItemRepository.cs) |
+| Erreur métier → 400 ProblemDetails | [DomainExceptionHandler.cs](src/Lab.Api/ExceptionHandlers/DomainExceptionHandler.cs) |
 | Composition root | [Program.cs](src/Lab.Api/Program.cs) |
 
 Le guide détaillé se trouve dans [docs/guide](docs/guide/README.md).
@@ -117,7 +158,7 @@ Le guide détaillé se trouve dans [docs/guide](docs/guide/README.md).
 | Projet | Ce qu'il prouve | Base de données |
 | --- | --- | --- |
 | Lab.UnitTests | les règles métier et les cas d'utilisation | non |
-| Lab.ArchitectureTests | la règle de dépendance entre couches | non |
+| Lab.ArchitectureTests | la règle de dépendance entre couches et la convention « un rôle par dossier » | non |
 | Lab.IntegrationTests | l'API de bout en bout : 201, 400 ProblemDetails, 404, /health | PostgreSQL réel (Testcontainers) |
 
 La CI GitHub Actions lance le build, les tests et la couverture à chaque push, puis construit l'image Docker. Dans le dépôt du template, un second workflow vérifie aussi que le package NuGet s'installe et génère un projet qui compile.

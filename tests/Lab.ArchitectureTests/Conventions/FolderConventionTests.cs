@@ -23,7 +23,7 @@ public sealed class FolderConventionTests
         { "Application",    "Service",           ".Services" },
         { "Application",    "Command",           ".Dtos" },
         { "Application",    "Response",          ".Dtos" },
-        { "Application",    "Mappings",          ".Mappings" },
+        { "Application",    "MappingConfig",     ".Mappings" },
         { "Infrastructure", "DbContext",         ".Contexts" },
         { "Infrastructure", "Configuration",     ".Configurations" },
         { "Infrastructure", "Repository",        ".Repositories" },

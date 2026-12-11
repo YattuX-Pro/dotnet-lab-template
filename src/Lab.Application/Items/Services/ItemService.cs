@@ -1,8 +1,8 @@
 using Lab.Application.Items.Dtos;
 using Lab.Application.Items.Interfaces;
-using Lab.Application.Items.Mappings;
 using Lab.Domain.Items.Entities;
 using Lab.Domain.Items.Repositories;
+using Mapster;
 
 namespace Lab.Application.Items.Services;
 
@@ -16,12 +16,12 @@ public sealed class ItemService(IItemRepository repository, TimeProvider clock) 
         var item = Item.Create(command.Title, clock.GetUtcNow());
         repository.Add(item);
         await repository.SaveChangesAsync(cancellationToken);
-        return item.ToResponse();
+        return item.Adapt<ItemResponse>();
     }
 
     public async Task<ItemResponse?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var item = await repository.GetByIdAsync(id, cancellationToken);
-        return item?.ToResponse();
+        return item?.Adapt<ItemResponse>();
     }
 }
