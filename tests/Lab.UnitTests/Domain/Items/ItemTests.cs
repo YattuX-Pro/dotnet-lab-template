@@ -1,7 +1,7 @@
-using Lab.Domain;
-using Lab.Domain.Items;
+using Lab.Domain.Exceptions;
+using Lab.Domain.Items.Entities;
 
-namespace Lab.UnitTests;
+namespace Lab.UnitTests.Domain.Items;
 
 // Tests du domaine : aucune base, aucun framework web.
 public sealed class ItemTests

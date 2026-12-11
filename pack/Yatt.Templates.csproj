@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Projet d'emballage uniquement : il ne compile rien, il met le template dans un package NuGet.
+    dotnet pack pack/Yatt.Templates.csproj -c Release -o artifacts
+  -->
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <PackageId>Yatt.Templates</PackageId>
+    <Version>1.0.0</Version>
+    <Title>Yatt Templates</Title>
+    <Authors>Yatt</Authors>
+    <Description>Template dotnet new d'une API .NET 10 en Clean Architecture, testée, conteneurisée et intégrée en continu. Installation : dotnet new install Yatt.Templates, puis dotnet new yatt-clean -o MonProjet.</Description>
+    <PackageTags>dotnet-new;templates;clean-architecture;aspnetcore;minimal-api;efcore;postgresql</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-lab-template</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-lab-template</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- Rien à compiler : on désactive tout ce qui concerne le code. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111</NoWarn>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
+    Un package, plusieurs templates : chaque template a son propre dossier dans content/,
+    avec son .template.config/template.json et un nom court différent.
+      content/yatt-clean/          dotnet new yatt-clean -o TaskFlow     (la racine de ce dépôt)
+      content/yatt-modulith/       dotnet new yatt-modulith -o Shop      (à venir : templates/yatt-modulith/)
+      content/yatt-microservices/  dotnet new yatt-microservices -o Orders (à venir : templates/yatt-microservices/)
+  -->
+  <ItemGroup>
+    <!-- yatt-clean : tout le dépôt, sauf ce qui ne doit pas être copié dans un nouveau projet. -->
+    <Content Include="..\**\*"
+             Exclude="..\.git\**;..\.vs\**;..\.idea\**;..\.vscode\**;..\artifacts\**;..\pack\**;..\templates\**;..\scripts\rename.sh;..\.github\workflows\template-package.yml;..\**\bin\**;..\**\obj\**;..\**\TestResults\**;..\**\*.user;..\**\.DS_Store"
+             PackagePath="content\yatt-clean" />
+
+    <!-- Les autres templates : chaque dossier templates/<nom court>/ devient content/<nom court>/. -->
+    <Content Include="..\templates\**\*"
+             Exclude="..\templates\**\bin\**;..\templates\**\obj\**;..\templates\**\TestResults\**;..\templates\**\*.user;..\templates\**\.DS_Store"
+             PackagePath="content" />
+
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

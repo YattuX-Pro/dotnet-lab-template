@@ -1,4 +1,6 @@
-namespace Lab.Domain.Items;
+using Lab.Domain.Items.Entities;
+
+namespace Lab.Domain.Items.Repositories;
 
 /// <summary>
 /// Port de persistance, déclaré dans le domaine et implémenté dans Infrastructure :

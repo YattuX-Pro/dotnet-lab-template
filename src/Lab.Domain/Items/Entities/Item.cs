@@ -1,4 +1,6 @@
-namespace Lab.Domain.Items;
+using Lab.Domain.Exceptions;
+
+namespace Lab.Domain.Items.Entities;
 
 /// <summary>
 /// Entité d'exemple. Remplacez-la par le premier agrégat de votre lab

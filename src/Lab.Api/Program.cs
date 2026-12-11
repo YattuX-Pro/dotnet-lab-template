@@ -1,7 +1,8 @@
 using Lab.Api.Endpoints;
-using Lab.Api.Errors;
+using Lab.Api.ExceptionHandlers;
 using Lab.Application;
 using Lab.Infrastructure;
+using Lab.Infrastructure.Persistence.Initializers;
 
 var builder = WebApplication.CreateBuilder(args);
 

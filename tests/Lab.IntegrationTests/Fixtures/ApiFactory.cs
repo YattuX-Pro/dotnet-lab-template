@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Testcontainers.PostgreSql;
 
-namespace Lab.IntegrationTests;
+namespace Lab.IntegrationTests.Fixtures;
 
 // Démarre l'API en mémoire contre un vrai PostgreSQL lancé par Testcontainers (Docker requis).
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime

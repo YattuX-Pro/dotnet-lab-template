@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Yatt",
+  "classifications": [
+    "Web",
+    "API",
+    "Clean Architecture",
+    "Solution"
+  ],
+  "identity": "Yatt.Templates.CleanArchitecture",
+  "name": "Yatt Clean Architecture (.NET 10)",
+  "description": "API .NET 10 en Clean Architecture (Domain, Application, Infrastructure, Api) avec tests unitaires, d'architecture et d'intégration, Docker et CI GitHub Actions.",
+  "shortName": "yatt-clean",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "preferNameDirectory": true,
+  "symbols": {
+    "solutionPrefix": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safePrefix",
+      "replaces": "Lab.",
+      "fileRename": "Lab.",
+      "description": "Remplace le préfixe « Lab. » (projets, namespaces, solution) par le nom choisi avec -n ou -o."
+    }
+  },
+  "forms": {
+    "safeName": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9_.]",
+      "replacement": "_"
+    },
+    "addDot": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "$1."
+    },
+    "safePrefix": {
+      "identifier": "chain",
+      "steps": [
+        "safeName",
+        "addDot"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        ".template.config/**",
+        ".git/**",
+        "pack/**",
+        "templates/**",
+        "scripts/rename.sh",
+        ".github/workflows/template-package.yml",
+        "**/TestResults/**"
+      ]
+    }
+  ],
+  "postActions": [],
+  "groupIdentity": "Yatt.Templates.CleanArchitecture"
+}

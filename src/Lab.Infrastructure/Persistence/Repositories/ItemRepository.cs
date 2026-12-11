@@ -1,7 +1,9 @@
-using Lab.Domain.Items;
+using Lab.Domain.Items.Entities;
+using Lab.Domain.Items.Repositories;
+using Lab.Infrastructure.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Infrastructure.Persistence;
+namespace Lab.Infrastructure.Persistence.Repositories;
 
 internal sealed class ItemRepository(AppDbContext db) : IItemRepository
 {

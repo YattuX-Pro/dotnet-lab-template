@@ -1,9 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
-using Lab.Application.Items;
+using Lab.Application.Items.Dtos;
+using Lab.IntegrationTests.Fixtures;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Lab.IntegrationTests;
+namespace Lab.IntegrationTests.Endpoints;
 
 public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {

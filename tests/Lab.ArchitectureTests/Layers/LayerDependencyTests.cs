@@ -1,7 +1,8 @@
-using Lab.Domain;
+using Lab.Domain.Exceptions;
+using Lab.ArchitectureTests.Helpers;
 using NetArchTest.Rules;
 
-namespace Lab.ArchitectureTests;
+namespace Lab.ArchitectureTests.Layers;
 
 // La règle de dépendance de la Clean Architecture, vérifiée à chaque build :
 // Domain <- Application <- Infrastructure <- Api.
@@ -16,10 +17,10 @@ public sealed class LayerDependencyTests
     {
         var result = Types.InAssembly(typeof(DomainException).Assembly)
             .ShouldNot()
-            .HaveDependencyOnAny(ApplicationNs, InfrastructureNs, ApiNs, "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore")
+            .HaveDependencyOnAny(ApplicationNs, InfrastructureNs, ApiNs, "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Mapster")
             .GetResult();
 
-        result.IsSuccessful.ShouldBeTrue(FailingTypes(result));
+        result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
     }
 
     [Fact]
@@ -30,7 +31,7 @@ public sealed class LayerDependencyTests
             .HaveDependencyOnAny(InfrastructureNs, ApiNs, "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore")
             .GetResult();
 
-        result.IsSuccessful.ShouldBeTrue(FailingTypes(result));
+        result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
     }
 
     [Fact]
@@ -41,9 +42,7 @@ public sealed class LayerDependencyTests
             .HaveDependencyOn(ApiNs)
             .GetResult();
 
-        result.IsSuccessful.ShouldBeTrue(FailingTypes(result));
+        result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
     }
 
-    private static string FailingTypes(NetArchTest.Rules.TestResult result) =>
-        string.Join(", ", result.FailingTypeNames ?? []);
 }

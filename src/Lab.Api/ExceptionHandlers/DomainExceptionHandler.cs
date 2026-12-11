@@ -1,8 +1,8 @@
-using Lab.Domain;
+using Lab.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Lab.Api.Errors;
+namespace Lab.Api.ExceptionHandlers;
 
 /// <summary>
 /// Traduit une violation de règle métier en 400 au format ProblemDetails (RFC 9457).
