@@ -28,6 +28,7 @@ public sealed class FolderConventionTests
         { "Infrastructure", "Configuration",     ".Configurations" },
         { "Infrastructure", "Repository",        ".Repositories" },
         { "Infrastructure", "Initializer",       ".Initializers" },
+        { "Infrastructure", "UnitOfWork",        ".UnitsOfWork" },
         { "Api",            "Endpoints",         ".Endpoints" },
         { "Api",            "ExceptionHandler",  ".ExceptionHandlers" },
     };
@@ -56,12 +57,15 @@ public sealed class FolderConventionTests
         result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
     }
 
+    // Ports d'une fonctionnalité (IItemRepository) dans <Fonctionnalité>/Repositories,
+    // ports communs à toutes les fonctionnalités (IUnitOfWork) dans Abstractions.
     [Fact]
-    public void Les_ports_du_domaine_sont_dans_Repositories()
+    public void Les_ports_du_domaine_sont_dans_Repositories_ou_Abstractions()
     {
         var result = Types.InAssembly(Domain)
             .That().AreInterfaces()
             .Should().ResideInNamespaceEndingWith(".Repositories")
+            .Or().ResideInNamespace("Lab.Domain.Abstractions")
             .GetResult();
 
         result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());

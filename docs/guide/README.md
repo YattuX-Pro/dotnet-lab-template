@@ -11,4 +11,8 @@ Plan conseillé :
 5. `05-l-api.md` : les endpoints, la validation et ProblemDetails.
 6. `06-les-tests.md` : la stratégie de tests et ce que chaque niveau prouve.
 
+Déjà disponible :
+
+- [`unit-of-work.md`](unit-of-work.md) : le Unit of Work, pourquoi les dépôts n'enregistrent plus eux-mêmes.
+
 Chaque fichier se termine par un exercice et un lien vers la documentation officielle.
