@@ -1,6 +1,5 @@
 using Lab.Application.Behaviors;
-using Lab.Application.Items.Commands;
-using Lab.Application.Items.Dtos;
+using Lab.Application.Features.Items.Commands.CreateItem;
 using Lab.Domain.Exceptions;
 using Lab.UnitTests.Fakes;
 using Microsoft.Extensions.Logging;
@@ -11,10 +10,10 @@ namespace Lab.UnitTests.Application.Behaviors;
 public sealed class LoggingBehaviorTests
 {
     private static readonly CreateItemCommand Command = new("Lab 01");
-    private static readonly ItemResponse Response = new(Guid.NewGuid(), "Lab 01", DateTimeOffset.UnixEpoch);
+    private static readonly CreateItemResponse Response = new(Guid.NewGuid(), "Lab 01", DateTimeOffset.UnixEpoch);
 
-    private readonly FakeLogger<LoggingBehavior<CreateItemCommand, ItemResponse>> _logger = new();
-    private readonly LoggingBehavior<CreateItemCommand, ItemResponse> _behavior;
+    private readonly FakeLogger<LoggingBehavior<CreateItemCommand, CreateItemResponse>> _logger = new();
+    private readonly LoggingBehavior<CreateItemCommand, CreateItemResponse> _behavior;
 
     public LoggingBehaviorTests() => _behavior = new(_logger, TimeProvider.System);
 

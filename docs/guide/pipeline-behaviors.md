@@ -42,16 +42,16 @@ ItemEndpoints ──SendAsync(command)──▶ Sender
                      │   └─────────────────────────────┘   │
                      └──────────────────┬──────────────────┘  « Fin de CreateItemCommand en 3,2 ms »
                                         ▼
-                                   ItemResponse
+                                CreateItemResponse
 ```
 
 Chaque comportement reçoit le message et une fonction `next` : il fait quelque chose **avant**, appelle `next()` (l'étape suivante, puis le handler), et fait quelque chose **après**. Le handler, lui, ne sait même pas que le pipeline existe.
 
 | Qui | Rôle | Fichier |
 | --- | --- | --- |
-| Commande | message qui **modifie** l'état | [CreateItemCommand.cs](../../src/Lab.Application/Items/Commands/CreateItemCommand.cs) |
-| Requête | message qui **lit** sans rien modifier | [GetItemQuery.cs](../../src/Lab.Application/Items/Queries/GetItemQuery.cs) |
-| Handler | le cas d'utilisation : **un** handler par message | [CreateItemCommandHandler.cs](../../src/Lab.Application/Items/Handlers/CreateItemCommandHandler.cs), [GetItemQueryHandler.cs](../../src/Lab.Application/Items/Handlers/GetItemQueryHandler.cs) |
+| Commande | message qui **modifie** l'état | [CreateItemCommand.cs](../../src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemCommand.cs) |
+| Requête | message qui **lit** sans rien modifier | [GetItemQuery.cs](../../src/Lab.Application/Features/Items/Queries/GetItem/GetItemQuery.cs) |
+| Handler | le cas d'utilisation : **un** handler par message | [CreateItemCommandHandler.cs](../../src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemCommandHandler.cs), [GetItemQueryHandler.cs](../../src/Lab.Application/Features/Items/Queries/GetItem/GetItemQueryHandler.cs) |
 | Comportement | étape commune à tous les messages | [LoggingBehavior.cs](../../src/Lab.Application/Behaviors/LoggingBehavior.cs) |
 | Expéditeur (`ISender`) | trouve le handler, construit le pipeline, l'exécute | [ISender.cs](../../src/Lab.Application/Messaging/Interfaces/ISender.cs), [Sender.cs](../../src/Lab.Application/Messaging/Senders/Sender.cs) |
 
@@ -99,7 +99,7 @@ Ici, le médiateur tient en **un fichier** ([Sender.cs](../../src/Lab.Applicatio
 ## Le chemin d'une requête POST /items
 
 1. [ItemEndpoints.cs](../../src/Lab.Api/Endpoints/ItemEndpoints.cs) reçoit le JSON, le transforme en `CreateItemCommand` et appelle `sender.SendAsync(command)`. L'endpoint ne connaît que `ISender`, jamais un handler.
-2. `Sender` demande au conteneur d'injection le handler `IRequestHandler<CreateItemCommand, ItemResponse>` et tous les `IPipelineBehavior<CreateItemCommand, ItemResponse>`.
+2. `Sender` demande au conteneur d'injection le handler `IRequestHandler<CreateItemCommand, CreateItemResponse>` et tous les `IPipelineBehavior<CreateItemCommand, CreateItemResponse>`.
 3. Il les emboîte : `LoggingBehavior → CreateItemCommandHandler`, puis lance le tout.
 4. `LoggingBehavior` écrit « Début », appelle `next()`, et écrit « Fin » avec la durée, ou l'erreur.
 
@@ -109,9 +109,9 @@ Ici, le médiateur tient en **un fichier** ([Sender.cs](../../src/Lab.Applicatio
 | --- | --- |
 | [LoggingBehaviorTests](../../tests/Lab.UnitTests/Application/Behaviors/LoggingBehaviorTests.cs) | début et fin journalisés avec le nom du message ; règle métier → Warning, autre exception → Error, et l'exception continue |
 | [SenderTests](../../tests/Lab.UnitTests/Application/Messaging/SenderTests.cs) | avec le vrai conteneur : le bon handler répond, le message passe par `LoggingBehavior`, et les comportements s'emboîtent dans l'ordre d'enregistrement |
-| [CreateItemCommandHandlerTests](../../tests/Lab.UnitTests/Application/Items/CreateItemCommandHandlerTests.cs), [GetItemQueryHandlerTests](../../tests/Lab.UnitTests/Application/Items/GetItemQueryHandlerTests.cs) | les handlers seuls, sans pipeline : on teste le métier sans s'occuper du logging |
+| [CreateItemCommandHandlerTests](../../tests/Lab.UnitTests/Application/Features/Items/Commands/CreateItem/CreateItemCommandHandlerTests.cs), [GetItemQueryHandlerTests](../../tests/Lab.UnitTests/Application/Features/Items/Queries/GetItem/GetItemQueryHandlerTests.cs) | les handlers seuls, sans pipeline : on teste le métier sans s'occuper du logging |
 | [MessagingConventionTests](../../tests/Lab.ArchitectureTests/Conventions/MessagingConventionTests.cs) | chaque commande ou requête a exactement un handler ; les endpoints passent par `ISender` |
-| [FolderConventionTests](../../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) | `...Command` dans `Commands/`, `...Query` dans `Queries/`, `...Handler` dans `Handlers/`, comportements dans `Behaviors/` |
+| [FolderConventionTests](../../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) | `...Command` dans `Features/<Feature>/Commands/<Cas>/`, `...Query` dans `Features/<Feature>/Queries/<Cas>/`, chaque handler à côté de son message, comportements dans `Behaviors/` |
 
 ## Exercice
 

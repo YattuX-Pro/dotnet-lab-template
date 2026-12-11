@@ -1,9 +1,8 @@
-using Lab.Application.Items.Commands;
-using Lab.Application.Items.Handlers;
+using Lab.Application.Features.Items.Commands.CreateItem;
 using Lab.Domain.Exceptions;
 using Lab.UnitTests.Fakes;
 
-namespace Lab.UnitTests.Application.Items;
+namespace Lab.UnitTests.Application.Features.Items.Commands.CreateItem;
 
 // Tests du handler seul, avec des faux (dossier Fakes) : aucune base, aucun framework web, aucun pipeline.
 public sealed class CreateItemCommandHandlerTests
@@ -17,8 +16,8 @@ public sealed class CreateItemCommandHandlerTests
 
         var response = await handler.HandleAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);
 
-        unitOfWork.Items.All.ShouldHaveSingleItem().Id.ShouldBe(response.Id);
-        response.CreatedAt.ShouldBe(now);
+        var item = unitOfWork.Items.All.ShouldHaveSingleItem();
+        response.ShouldBe(new CreateItemResponse(item.Id, "Lab 01", now));
     }
 
     [Fact]

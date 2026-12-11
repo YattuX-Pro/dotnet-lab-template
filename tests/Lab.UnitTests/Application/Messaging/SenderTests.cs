@@ -1,7 +1,6 @@
 using Lab.Application;
-using Lab.Application.Items.Commands;
-using Lab.Application.Items.Dtos;
-using Lab.Application.Items.Queries;
+using Lab.Application.Features.Items.Commands.CreateItem;
+using Lab.Application.Features.Items.Queries.GetItem;
 using Lab.Application.Messaging.Interfaces;
 using Lab.Domain.Abstractions;
 using Lab.UnitTests.Fakes;
@@ -22,7 +21,9 @@ public sealed class SenderTests
         var created = await sender.SendAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);
         var read = await sender.SendAsync(new GetItemQuery(created.Id), TestContext.Current.CancellationToken);
 
-        read.ShouldBe(created);
+        read.ShouldNotBeNull();
+        read.Id.ShouldBe(created.Id);
+        read.Title.ShouldBe(created.Title);
         unitOfWork.SaveCount.ShouldBe(1);
     }
 
@@ -46,8 +47,8 @@ public sealed class SenderTests
         services.AddSingleton<IUnitOfWork, FakeUnitOfWork>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(typeof(ILogger<>), typeof(FakeLogger<>));
-        services.AddScoped<IPipelineBehavior<CreateItemCommand, ItemResponse>>(_ => new RecordingBehavior<CreateItemCommand, ItemResponse>("A", journal));
-        services.AddScoped<IPipelineBehavior<CreateItemCommand, ItemResponse>>(_ => new RecordingBehavior<CreateItemCommand, ItemResponse>("B", journal));
+        services.AddScoped<IPipelineBehavior<CreateItemCommand, CreateItemResponse>>(_ => new RecordingBehavior<CreateItemCommand, CreateItemResponse>("A", journal));
+        services.AddScoped<IPipelineBehavior<CreateItemCommand, CreateItemResponse>>(_ => new RecordingBehavior<CreateItemCommand, CreateItemResponse>("B", journal));
         using var provider = services.BuildServiceProvider();
 
         await provider.GetRequiredService<ISender>().SendAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);

@@ -1,7 +1,6 @@
 using Lab.Application.Behaviors;
 using Lab.Application.Messaging.Interfaces;
 using Lab.Application.Messaging.Senders;
-using Mapster;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lab.Application;
@@ -10,11 +9,6 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        var assembly = typeof(DependencyInjection).Assembly;
-
-        // Charge toutes les configurations Mapster (classes IRegister des dossiers Mappings).
-        TypeAdapterConfig.GlobalSettings.Scan(assembly);
-
         services.AddScoped<ISender, Sender>();
         AddRequestHandlers(services);
 

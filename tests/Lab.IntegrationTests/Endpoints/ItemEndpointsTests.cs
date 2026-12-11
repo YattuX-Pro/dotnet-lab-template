@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using Lab.Application.Items.Commands;
-using Lab.Application.Items.Dtos;
+using Lab.Application.Features.Items.Commands.CreateItem;
+using Lab.Application.Features.Items.Queries.GetItem;
 using Lab.IntegrationTests.Fixtures;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,10 +18,10 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
 
         var created = await _client.PostAsJsonAsync("/items", new CreateItemCommand("Lab 01"), ct);
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var item = await created.Content.ReadFromJsonAsync<ItemResponse>(ct);
+        var item = await created.Content.ReadFromJsonAsync<CreateItemResponse>(ct);
         item.ShouldNotBeNull();
 
-        var fetched = await _client.GetFromJsonAsync<ItemResponse>($"/items/{item.Id}", ct);
+        var fetched = await _client.GetFromJsonAsync<GetItemResponse>($"/items/{item.Id}", ct);
         fetched.ShouldNotBeNull();
         fetched.Title.ShouldBe("Lab 01");
     }
