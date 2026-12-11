@@ -12,7 +12,7 @@ public sealed record ItemResponse(Guid Id, string Title, DateTimeOffset CreatedA
 /// <summary>
 /// Cas d'utilisation : orchestre le domaine et les ports, sans connaître ni HTTP ni la base.
 /// </summary>
-public sealed class ItemService(IItemRepository repository, TimeProvider clock)
+public sealed class ItemService(IItemRepository repository, TimeProvider clock) : IItemService
 {
     public async Task<ItemResponse> CreateAsync(CreateItemCommand command, CancellationToken cancellationToken)
     {

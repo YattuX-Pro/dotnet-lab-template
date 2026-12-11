@@ -35,7 +35,7 @@ public sealed class ItemServiceTests
     {
         var now = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
         var repository = new InMemoryItemRepository();
-        var service = new ItemService(repository, new FixedClock(now));
+        IItemService service = new ItemService(repository, new FixedClock(now));
 
         var response = await service.CreateAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);
 
@@ -47,7 +47,7 @@ public sealed class ItemServiceTests
     [Fact]
     public async Task GetAsync_renvoie_null_si_l_element_n_existe_pas()
     {
-        var service = new ItemService(new InMemoryItemRepository(), TimeProvider.System);
+        IItemService service = new ItemService(new InMemoryItemRepository(), TimeProvider.System);
 
         var response = await service.GetAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 

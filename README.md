@@ -98,6 +98,7 @@ Publier une nouvelle version : poussez un tag SemVer, par exemple `git tag v1.1.
 | Entité qui protège ses règles | [Item.cs](src/Lab.Domain/Items/Item.cs) |
 | Port déclaré dans le domaine | [IItemRepository.cs](src/Lab.Domain/Items/IItemRepository.cs) |
 | Cas d'utilisation sans HTTP ni base | [ItemService.cs](src/Lab.Application/Items/ItemService.cs) |
+| Interface injectée dans l'API | [IItemService.cs](src/Lab.Application/Items/IItemService.cs) |
 | Adaptateur EF Core | [ItemRepository.cs](src/Lab.Infrastructure/Persistence/ItemRepository.cs) |
 | Erreur métier → 400 ProblemDetails | [DomainExceptionHandler.cs](src/Lab.Api/Errors/DomainExceptionHandler.cs) |
 | Composition root | [Program.cs](src/Lab.Api/Program.cs) |
