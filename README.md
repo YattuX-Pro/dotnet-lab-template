@@ -47,11 +47,11 @@ src/Lab.Application/
 ├── Messaging/
 │   ├── Interfaces/          IRequest, IRequestHandler, IPipelineBehavior, ISender   contrats du médiateur
 │   └── Senders/             Sender                   trouve le handler et le fait passer par le pipeline
-├── Behaviors/               LoggingBehavior          étapes du pipeline communes à tous les messages
+├── Behaviors/               LoggingBehavior, ValidationBehavior   étapes du pipeline communes à tous les messages
 └── Features/
     └── Items/                                        une feature = un dossier
         ├── Commands/                                 uniquement des commandes (elles modifient)
-        │   └── CreateItem/      CreateItemCommand, CreateItemCommandHandler, CreateItemResponse
+        │   └── CreateItem/      CreateItemCommand, CreateItemCommandHandler, CreateItemCommandValidator, CreateItemResponse
         └── Queries/                                  uniquement des requêtes (elles lisent)
             └── GetItem/         GetItemQuery, GetItemQueryHandler, GetItemResponse
 src/Lab.Infrastructure/
@@ -65,7 +65,7 @@ src/Lab.Infrastructure/
 src/Lab.Api/
 ├── Program.cs                                        composition root
 ├── Endpoints/               ItemEndpoints
-└── ExceptionHandlers/       DomainExceptionHandler
+└── ExceptionHandlers/       ValidationExceptionHandler, DomainExceptionHandler
 tests/Lab.UnitTests/         Domain/Items, Application/Features/Items/..., Application/Behaviors, Application/Messaging, Application/Mappings, Fakes/
 tests/Lab.IntegrationTests/  Endpoints/, Fixtures/
 tests/Lab.ArchitectureTests/ Layers/, Conventions/, Helpers/
@@ -157,6 +157,7 @@ Publier une nouvelle version : poussez un tag SemVer, par exemple `git tag v1.1.
 | Mapping entité → DTO avec Mapster, sans configuration (`Adapt<T>()`) | [MappingConventionTests.cs](tests/Lab.UnitTests/Application/Mappings/MappingConventionTests.cs) |
 | Adaptateur EF Core | [ItemRepository.cs](src/Lab.Infrastructure/Persistence/Repositories/ItemRepository.cs) |
 | Unit of Work : un seul enregistrement par cas d'utilisation | [IUnitOfWork.cs](src/Lab.Domain/Abstractions/IUnitOfWork.cs), [UnitOfWork.cs](src/Lab.Infrastructure/Persistence/UnitsOfWork/UnitOfWork.cs) |
+| Validation FluentValidation dans le pipeline → 400 avec le détail par champ | [ValidationBehavior.cs](src/Lab.Application/Behaviors/ValidationBehavior.cs), [CreateItemCommandValidator.cs](src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemCommandValidator.cs), [ValidationExceptionHandler.cs](src/Lab.Api/ExceptionHandlers/ValidationExceptionHandler.cs) |
 | Erreur métier → 400 ProblemDetails | [DomainExceptionHandler.cs](src/Lab.Api/ExceptionHandlers/DomainExceptionHandler.cs) |
 | Composition root | [Program.cs](src/Lab.Api/Program.cs) |
 

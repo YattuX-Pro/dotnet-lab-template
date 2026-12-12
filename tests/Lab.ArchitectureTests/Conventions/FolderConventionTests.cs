@@ -72,6 +72,7 @@ public sealed class FolderConventionTests
         { "Query",          @"Features\.\w+\.Queries\.\w+" },
         { "Handler",        @"Features\.\w+\.(Commands|Queries)\.\w+" },
         { "Request",        @"Features\.\w+\.(Commands|Queries)\.\w+" },
+        { "Validator",      @"Features\.\w+\.(Commands|Queries)\.\w+" },
         { "Response",       @"Features\.\w+\.(Commands|Queries)\.\w+" },
     };
 
@@ -111,7 +112,7 @@ public sealed class FolderConventionTests
         offenders.ShouldBeEmpty("Rangez <Cas>Command dans Features/<Feature>/Commands/<Cas>/ et <Cas>Query dans Features/<Feature>/Queries/<Cas>/.");
     }
 
-    // Le handler vit à côté de son message, dans le même dossier.
+    // Le handler et le validateur vivent à côté de leur message, dans le même dossier.
     [Fact]
     public void Le_handler_est_dans_le_dossier_de_son_message()
     {
@@ -125,6 +126,21 @@ public sealed class FolderConventionTests
             .ToList();
 
         offenders.ShouldBeEmpty("Placez chaque handler dans le même dossier que sa commande ou sa requête.");
+    }
+
+    [Fact]
+    public void Le_validateur_est_dans_le_dossier_de_son_message()
+    {
+        var offenders = Application.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .SelectMany(type => type.GetInterfaces()
+                .Where(contract => contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(FluentValidation.IValidator<>))
+                .Select(contract => (validator: type, message: contract.GetGenericArguments()[0])))
+            .Where(pair => pair.validator.Namespace != pair.message.Namespace)
+            .Select(pair => pair.validator.FullName)
+            .ToList();
+
+        offenders.ShouldBeEmpty("Placez chaque validateur dans le même dossier que sa commande ou sa requête.");
     }
 
     private static IEnumerable<Type> Messages() => Application.GetTypes()

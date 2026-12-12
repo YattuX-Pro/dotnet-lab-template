@@ -1,3 +1,4 @@
+using FluentValidation;
 using Lab.Application.Behaviors;
 using Lab.Application.Messaging.Interfaces;
 using Lab.Application.Messaging.Senders;
@@ -12,9 +13,15 @@ public static class DependencyInjection
         services.AddScoped<ISender, Sender>();
         AddRequestHandlers(services);
 
+        // Enregistre chaque validateur (classe AbstractValidator<T>) rangé à côté de sa commande.
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+
         // Pipeline : chaque message traverse ces comportements, dans cet ordre, avant son handler.
         // Pour en ajouter un (validation, transaction...), ajoutez une ligne ici : aucun handler ne change.
+        // 1. LoggingBehavior à l'extérieur : il journalise tout, y compris les requêtes refusées par la validation.
+        // 2. ValidationBehavior ensuite : une requête invalide n'atteint jamais le handler.
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
         return services;
     }

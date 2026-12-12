@@ -1,4 +1,5 @@
 using Lab.Application.Messaging.Interfaces;
+using FluentValidation;
 using Lab.Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 
@@ -9,8 +10,9 @@ namespace Lab.Application.Behaviors;
 /// Les handlers n'écrivent aucune ligne de log : ce comportement s'en charge pour tous.
 /// </summary>
 /// <remarks>
-/// Une règle métier non respectée (<see cref="DomainException"/>) est une erreur du client (400) :
-/// on la note en avertissement. Toute autre exception est une vraie panne : on la note en erreur.
+/// Une requête invalide (<see cref="ValidationException"/>, levée par ValidationBehavior) ou une règle
+/// métier non respectée (<see cref="DomainException"/>) sont des erreurs du client (400) :
+/// on les note en avertissement. Toute autre exception est une vraie panne : on la note en erreur.
 /// Dans les deux cas l'exception continue son chemin (l'API la transforme en réponse HTTP).
 /// </remarks>
 public sealed class LoggingBehavior<TRequest, TResponse>(
@@ -34,6 +36,15 @@ public sealed class LoggingBehavior<TRequest, TResponse>(
                 requestName,
                 clock.GetElapsedTime(start).TotalMilliseconds);
             return response;
+        }
+        catch (ValidationException exception)
+        {
+            logger.LogWarning(
+                "Requête {RequestName} invalide après {ElapsedMilliseconds} ms : {Errors}",
+                requestName,
+                clock.GetElapsedTime(start).TotalMilliseconds,
+                string.Join(" ; ", exception.Errors.Select(error => error.ErrorMessage)));
+            throw;
         }
         catch (DomainException exception)
         {

@@ -1,3 +1,4 @@
+using FluentValidation;
 using Lab.Application;
 using Lab.Application.Features.Items.Commands.CreateItem;
 using Lab.Application.Features.Items.Queries.GetItem;
@@ -36,6 +37,20 @@ public sealed class SenderTests
         await sender.SendAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);
 
         logs.Entries.Select(entry => entry.Message).ShouldContain("Début de CreateItemCommand");
+    }
+
+    [Fact]
+    public async Task SendAsync_refuse_une_commande_invalide_avant_le_handler()
+    {
+        using var provider = BuildProvider(out var unitOfWork, out var logs);
+        var sender = provider.GetRequiredService<ISender>();
+
+        await Should.ThrowAsync<ValidationException>(
+            () => sender.SendAsync(new CreateItemCommand(""), TestContext.Current.CancellationToken));
+
+        unitOfWork.Items.All.ShouldBeEmpty();
+        unitOfWork.SaveCount.ShouldBe(0);
+        logs.Entries.Select(entry => entry.Message).ShouldContain(message => message.StartsWith("Requête CreateItemCommand invalide", StringComparison.Ordinal));
     }
 
     [Fact]
