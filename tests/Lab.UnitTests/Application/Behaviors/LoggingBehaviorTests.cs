@@ -1,3 +1,5 @@
+using FluentValidation;
+using FluentValidation.Results;
 using Lab.Application.Behaviors;
 using Lab.Application.Features.Items.Commands.CreateItem;
 using Lab.Domain.Exceptions;
@@ -42,6 +44,20 @@ public sealed class LoggingBehaviorTests
         last.Level.ShouldBe(LogLevel.Warning);
         last.Exception.ShouldBeSameAs(error);
         last.Message.ShouldContain("Le titre est obligatoire.");
+    }
+
+    [Fact]
+    public async Task Une_requete_invalide_est_un_avertissement_avec_les_erreurs()
+    {
+        var error = new ValidationException([new ValidationFailure("Title", "Le titre est obligatoire.")]);
+
+        await Should.ThrowAsync<ValidationException>(
+            () => _behavior.HandleAsync(Command, () => throw error, TestContext.Current.CancellationToken));
+
+        var last = _logger.Entries[^1];
+        last.Level.ShouldBe(LogLevel.Warning);
+        last.Message.ShouldStartWith("Requête CreateItemCommand invalide après ");
+        last.Message.ShouldEndWith(": Le titre est obligatoire.");
     }
 
     [Fact]

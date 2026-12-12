@@ -34,7 +34,7 @@ ItemEndpoints ──SendAsync(command)──▶ Sender
                      ┌──────────────────▼──────────────────┐
                      │ LoggingBehavior                     │  « Début de CreateItemCommand »
                      │   ┌─────────────────────────────┐   │
-                     │   │ (futur) ValidationBehavior  │   │
+                     │   │ ValidationBehavior          │   │
                      │   │   ┌─────────────────────┐   │   │
                      │   │   │ CreateItemCommand-  │   │   │  le vrai travail
                      │   │   │ Handler             │   │   │
@@ -52,7 +52,7 @@ Chaque comportement reçoit le message et une fonction `next` : il fait quelque 
 | Commande | message qui **modifie** l'état | [CreateItemCommand.cs](../../src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemCommand.cs) |
 | Requête | message qui **lit** sans rien modifier | [GetItemQuery.cs](../../src/Lab.Application/Features/Items/Queries/GetItem/GetItemQuery.cs) |
 | Handler | le cas d'utilisation : **un** handler par message | [CreateItemCommandHandler.cs](../../src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemCommandHandler.cs), [GetItemQueryHandler.cs](../../src/Lab.Application/Features/Items/Queries/GetItem/GetItemQueryHandler.cs) |
-| Comportement | étape commune à tous les messages | [LoggingBehavior.cs](../../src/Lab.Application/Behaviors/LoggingBehavior.cs) |
+| Comportement | étape commune à tous les messages | [LoggingBehavior.cs](../../src/Lab.Application/Behaviors/LoggingBehavior.cs), [ValidationBehavior.cs](../../src/Lab.Application/Behaviors/ValidationBehavior.cs) |
 | Expéditeur (`ISender`) | trouve le handler, construit le pipeline, l'exécute | [ISender.cs](../../src/Lab.Application/Messaging/Interfaces/ISender.cs), [Sender.cs](../../src/Lab.Application/Messaging/Senders/Sender.cs) |
 
 Séparer commandes et requêtes s'appelle **CQRS** (*Command Query Responsibility Segregation*). Ici on l'applique dans sa version la plus simple : deux sortes de messages, la même base.
@@ -63,10 +63,11 @@ Séparer commandes et requêtes s'appelle **CQRS** (*Command Query Responsibilit
 | --- | --- | --- |
 | Début | Information | `Début de CreateItemCommand` |
 | Succès | Information | `Fin de CreateItemCommand en 3,2 ms` |
+| Requête invalide (`ValidationException`) | Warning | `Requête CreateItemCommand invalide après 0,2 ms : Le titre est obligatoire.` |
 | Règle métier non respectée (`DomainException`) | Warning | `Règle métier non respectée dans CreateItemCommand après 0,4 ms : Le titre est obligatoire.` |
 | Toute autre exception | Error | `Échec de CreateItemCommand après 5001 ms` (+ la pile d'appel) |
 
-Une règle métier non respectée est une erreur **du client** (l'API répond 400) : ce n'est pas une panne, d'où le simple avertissement. Dans tous les cas l'exception **continue son chemin** (`throw;`) : le comportement observe, il ne cache rien.
+Une requête invalide ou une règle métier non respectée est une erreur **du client** (l'API répond 400) : ce n'est pas une panne, d'où le simple avertissement. Dans tous les cas l'exception **continue son chemin** (`throw;`) : le comportement observe, il ne cache rien.
 
 Les messages utilisent des *placeholders* (`{RequestName}`, `{ElapsedMilliseconds}`) et non une chaîne construite avec `$"..."` : c'est la **journalisation structurée**. Un outil comme Seq ou Grafana Loki peut alors filtrer « toutes les requêtes `CreateItemCommand` de plus de 500 ms ».
 
@@ -79,16 +80,48 @@ Le principe **Open/Closed** dit qu'on doit pouvoir **ajouter** un comportement s
 Avec le pipeline :
 
 - ajouter le logging n'a demandé **aucune ligne** dans les handlers ;
-- ajouter demain une validation, une mesure de performance ou une transaction, c'est **créer une nouvelle classe** qui implémente `IPipelineBehavior<,>` et **ajouter une ligne** dans [DependencyInjection.cs](../../src/Lab.Application/DependencyInjection.cs) :
+- ajouter la validation a suivi le même chemin : **une nouvelle classe** (`ValidationBehavior`) qui implémente `IPipelineBehavior<,>` et **une ligne** dans [DependencyInjection.cs](../../src/Lab.Application/DependencyInjection.cs). Aucun handler n'a changé :
 
 ```csharp
 services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
-services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>)); // nouveau : rien d'autre ne change
+services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>)); // ajouté sans toucher au reste
 ```
+
+- une mesure de performance ou une transaction se brancheraient exactement de la même façon ;
 
 - ajouter un nouveau cas d'utilisation, c'est créer une commande et son handler : `AddApplication()` trouve les handlers tout seul, et le nouveau handler profite immédiatement du logging.
 
 L'ordre d'enregistrement est l'ordre du pipeline : le premier enregistré est la poupée la plus à l'extérieur. Mettre le logging en premier lui permet de mesurer tout le reste, validation comprise.
+
+## La validation : `ValidationBehavior`
+
+Deuxième poupée, juste après le logging. Avant d'appeler `next()`, elle passe le message à tous ses **validateurs** [FluentValidation](https://docs.fluentvalidation.net/) (bibliothèque gratuite, licence Apache 2.0). Si une règle échoue, elle lève une `ValidationException` avec **toutes** les erreurs, et le handler n'est **jamais** appelé.
+
+Le validateur vit à côté de sa commande, dans le dossier du cas d'utilisation ([CreateItemCommandValidator.cs](../../src/Lab.Application/Features/Items/Commands/CreateItem/CreateItemCommandValidator.cs)) :
+
+```csharp
+public sealed class CreateItemCommandValidator : AbstractValidator<CreateItemCommand>
+{
+    public CreateItemCommandValidator()
+    {
+        RuleFor(command => command.Title)
+            .NotEmpty().WithMessage("Le titre est obligatoire.")
+            .MaximumLength(Item.TitleMaxLength);
+    }
+}
+```
+
+`AddValidatorsFromAssembly` le trouve tout seul. Un message sans validateur (comme `GetItemQuery`) passe directement.
+
+Côté API, [ValidationExceptionHandler.cs](../../src/Lab.Api/ExceptionHandlers/ValidationExceptionHandler.cs) transforme l'exception en **400** avec le détail par champ :
+
+```json
+{ "title": "Requête invalide", "status": 400, "errors": { "Title": ["Le titre est obligatoire."] } }
+```
+
+**Validation ou règle métier ?** Le validateur vérifie la **forme** de la requête (champ vide, trop long, format d'e-mail) et renvoie toutes les erreurs d'un coup, pour aider le client. L'entité `Item` garde ses propres règles (`DomainException`) : c'est le dernier rempart, qui protège le domaine même si une requête arrive par un autre chemin.
+
+Le chemin d'une requête invalide : `LoggingBehavior` (« Début ») → `ValidationBehavior` lève l'exception → `LoggingBehavior` l'attrape, écrit un avertissement et la relance → `ValidationExceptionHandler` répond 400.
 
 ## Pourquoi un médiateur « maison » et pas MediatR ?
 
@@ -108,6 +141,7 @@ Ici, le médiateur tient en **un fichier** ([Sender.cs](../../src/Lab.Applicatio
 | Test | Ce qu'il prouve |
 | --- | --- |
 | [LoggingBehaviorTests](../../tests/Lab.UnitTests/Application/Behaviors/LoggingBehaviorTests.cs) | début et fin journalisés avec le nom du message ; règle métier → Warning, autre exception → Error, et l'exception continue |
+| [ValidationBehaviorTests](../../tests/Lab.UnitTests/Application/Behaviors/ValidationBehaviorTests.cs), [CreateItemCommandValidatorTests](../../tests/Lab.UnitTests/Application/Features/Items/Commands/CreateItem/CreateItemCommandValidatorTests.cs) | une requête invalide n'atteint jamais le handler, les erreurs de tous les validateurs sont réunies, et chaque règle du validateur |
 | [SenderTests](../../tests/Lab.UnitTests/Application/Messaging/SenderTests.cs) | avec le vrai conteneur : le bon handler répond, le message passe par `LoggingBehavior`, et les comportements s'emboîtent dans l'ordre d'enregistrement |
 | [CreateItemCommandHandlerTests](../../tests/Lab.UnitTests/Application/Features/Items/Commands/CreateItem/CreateItemCommandHandlerTests.cs), [GetItemQueryHandlerTests](../../tests/Lab.UnitTests/Application/Features/Items/Queries/GetItem/GetItemQueryHandlerTests.cs) | les handlers seuls, sans pipeline : on teste le métier sans s'occuper du logging |
 | [MessagingConventionTests](../../tests/Lab.ArchitectureTests/Conventions/MessagingConventionTests.cs) | chaque commande ou requête a exactement un handler ; les endpoints passent par `ISender` |

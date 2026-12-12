@@ -14,8 +14,9 @@ src/Lab.Application/Features/
     ├── Commands/                       uniquement des commandes (elles modifient)
     │   └── CreateItem/                 un cas d'utilisation = un dossier
     │       ├── CreateItemCommand.cs        le message reçu
-    │       ├── CreateItemCommandHandler.cs le travail
-    │       └── CreateItemResponse.cs       ce qui est renvoyé
+    │       ├── CreateItemCommandHandler.cs   le travail
+    │       ├── CreateItemCommandValidator.cs les règles de forme (FluentValidation)
+    │       └── CreateItemResponse.cs         ce qui est renvoyé
     └── Queries/                        uniquement des requêtes (elles lisent)
         └── GetItem/
             ├── GetItemQuery.cs
@@ -42,10 +43,10 @@ Si un nom doit vraiment différer, construisez la réponse à la main dans le ha
 Exemple : renommer un élément.
 
 1. Créez le dossier `Features/Items/Commands/RenameItem/`.
-2. Ajoutez-y `RenameItemCommand` (qui implémente `IRequest<RenameItemResponse>`), `RenameItemCommandHandler` et `RenameItemResponse`.
+2. Ajoutez-y `RenameItemCommand` (qui implémente `IRequest<RenameItemResponse>`), `RenameItemCommandHandler`, `RenameItemResponse` et, si la commande a des règles de forme, `RenameItemCommandValidator`.
 3. Ajoutez l'endpoint dans `ItemEndpoints`, qui appelle `sender.SendAsync(command)`.
 
-C'est tout : `AddApplication()` trouve le handler tout seul, le `LoggingBehavior` s'applique, et Mapster n'a besoin d'aucune configuration.
+C'est tout : `AddApplication()` trouve le handler et le validateur tout seul, `LoggingBehavior` et `ValidationBehavior` s'appliquent, et Mapster n'a besoin d'aucune configuration.
 
 Pour une nouvelle feature (par exemple `Projects`), créez `Features/Projects/Commands/` et `Features/Projects/Queries/`, et l'entité dans `Domain/Projects/Entities/`.
 
@@ -53,7 +54,7 @@ Pour une nouvelle feature (par exemple `Projects`), créez `Features/Projects/Co
 
 | Test | Ce qu'il vérifie |
 | --- | --- |
-| [FolderConventionTests](../../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) | une commande est dans `Features/<Feature>/Commands/<Cas>/`, une requête dans `Queries/<Cas>/`, le dossier porte le nom du cas (`CreateItemCommand` dans `CreateItem/`), et le handler est à côté de son message |
+| [FolderConventionTests](../../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) | une commande est dans `Features/<Feature>/Commands/<Cas>/`, une requête dans `Queries/<Cas>/`, le dossier porte le nom du cas (`CreateItemCommand` dans `CreateItem/`), et le handler comme le validateur sont à côté de leur message |
 | [MessagingConventionTests](../../tests/Lab.ArchitectureTests/Conventions/MessagingConventionTests.cs) | chaque commande ou requête a exactement un handler |
 | [MappingConventionTests](../../tests/Lab.UnitTests/Application/Mappings/MappingConventionTests.cs) | chaque propriété d'une réponse a une source dans l'entité |
 

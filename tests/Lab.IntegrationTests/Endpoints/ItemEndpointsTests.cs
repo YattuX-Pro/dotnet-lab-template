@@ -35,9 +35,10 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(ct);
         problem.ShouldNotBeNull();
         problem.Status.ShouldBe(400);
+        problem.Errors["Title"].ShouldBe(["Le titre est obligatoire."]);
     }
 
     [Fact]
